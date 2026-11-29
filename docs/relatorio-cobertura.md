@@ -1,63 +1,176 @@
 # Relatório de Cobertura — Aula 11
 
-> Medido com JaCoCo 0.8.11 sobre a suíte JUnit 5 (execução local pelo launcher do JUnit, não pelo `mvn`).
-> Com o Maven configurado, o relatório HTML sai em `back/target/site/jacoco/index.html` após `mvn clean test`.
+## 1. Objetivo
 
-## 1. Antes × depois
+Este relatório apresenta os resultados dos testes unitários e de integração do sistema de gestão de pedidos, utilizando JUnit 5, Mockito e JaCoCo.
+
+O objetivo é avaliar a cobertura do código, identificar regras de negócio que ainda não foram testadas e verificar a evolução da qualidade do projeto.
+
+## 2. Histórico da Aula 11
+
+Resultados originais obtidos pela equipe:
 
 | Momento | Testes | Linhas | Ramos |
-|---|---|---|---|
-| Início da aula (só `AppTest`, com `assertTrue(true)`) | 1 | 0 / 387 = **0,0 %** | 0 / 136 = **0,0 %** |
-| Fim da aula (unitários + integração) | 36 | 240 / 387 = **62,0 %** | 107 / 136 = **78,7 %** |
+|---|---:|---:|---:|
+| Início da aula | 1 | 0% | 0% |
+| Final da aula | 36 | 62% | 78,7% |
 
-Meta do projeto: 70 % de linhas. **Não atingida no total (62,0 %)**, por causa do pacote `utils` (ver seção 3).
-Sem a classe `App` (um `main` de demonstração, só imprime), o total seria 77,4 % de linhas — número informativo,
-**não** usado como resultado oficial (a exclusão está comentada no `pom.xml`, decisão da equipe).
+A meta de 70% de cobertura de linhas ainda não havia sido atingida no total do projeto, principalmente devido à baixa cobertura do pacote de utilitários.
 
-## 2. Por pacote
+Nenhuma classe foi excluída do resultado oficial.
 
-| Pacote | Linhas | Ramos |
-|---|---|---|
-| `modelo` | 169 / 195 = **87 %** | 75 / 86 = 87 % |
-| `modelo.pagamento` | 67 / 72 = **93 %** | 30 / 32 = 94 % |
-| `utils` | 4 / 120 = **3 %** | 2 / 18 = 11 % |
+## 3. Revisão do back-end — 29/11/2026
 
-## 3. Por classe (as mais e as menos cobertas)
+Durante a revisão do projeto, foram realizadas correções nas classes de domínio, nas formas de pagamento, no tratamento de exceções e nos testes automatizados.
 
-| Classe | Linhas | Ramos | Comentário |
-|---|---|---|---|
-| `Dinheiro`, `Pessoa`, `ProcessadorPagamento` | 100 % | 90–100 % | Regras pequenas e todas exercitadas. |
-| `Pedido` | 96 % | 92 % | Coração do fluxo: coberta pelos testes de integração. |
-| `Cliente` | 54 % | 83 % | Vermelho = getters/setters de endereço (rua, bairro, cidade...) sem regra. |
-| `PedidosUtils` | 9 % | 20 % | Ver abaixo. |
-| `App` | 0 % | 0 % | `main` de demonstração. |
+A evolução da cobertura de instruções foi registrada conforme as seguintes etapas:
 
-### As linhas vermelhas contêm regra de negócio?
+| Etapa | Instruções | Ramos |
+|---|---:|---:|
+| Início da revisão da cobertura | 63% | 82% |
+| Correção de PedidosUtilsTest | 72% | 87% |
+| Correção de AppTest | 88% | 91% |
+| Correção de ClienteTest | 90% | 91% |
 
-- **`App` (0 %)** — Não. É a demonstração das aulas anteriores (só imprime). Sem teste, de propósito.
-- **`Cliente` (endereço)** — Não. Atributos sem validação; teste seria só para subir a porcentagem.
-- **`PedidosUtils`** — Em parte. `calcularSubtotal` tem regra e foi testado. Já `calcularFrete()` **resiste a ser testado**:
-  não recebe parâmetros (peso fixo no código), sorteia o número do pedido e imprime tudo em vez de devolver valor.
-  É excesso de responsabilidade (cálculo + sorteio + formatação + impressão numa classe só). Fica como ponto
-  para discussão: separar em métodos que recebem dados e devolvem resultado tornaria cada regra testável.
+## 4. Resultado final por pacote
 
-## 4. O que os testes de integração revelaram
+| Pacote | Instruções | Ramos |
+|---|---:|---:|
+| `modelo` | 93% | 93% |
+| `modelo.pagamento` | 94% | 93% |
+| `excecao` | 99% | 50% |
+| `utils` | 83% | 85% |
+| **Total** | **90%** | **91%** |
 
-Na primeira execução, **6 testes falharam com o mesmo erro**: `expected: <3> but was: <5>`.
-O pedido era pago e o **estoque nunca baixava**. Nenhum teste unitário teria pego: cada classe fazia o que prometia
-sozinha. A regra simplesmente nunca tinha sido decidida. Decisão tomada e registrada no código e no README:
+## 5. Indicadores gerais
 
-- Adicionar item ao pedido **não reserva** estoque; o estoque **baixa quando o pagamento é aprovado**.
-- Como o estoque pode acabar entre adicionar e pagar (dois pedidos disputando o mesmo produto), o `pagar`
-  **confere o estoque antes de cobrar** e recusa com exceção, sem cobrar nada.
-- Pagamento recusado (`false`): pedido continua ABERTO, estoque intacto, sem comprovante.
+| Indicador | Cobertos | Total |
+|---|---:|---:|
+| Instruções | 1.756 | 1.931 |
+| Ramos | 152 | 166 |
+| Linhas | 458 | 501 |
+| Métodos | 133 | 140 |
+| Classes | 20 | 20 |
 
-## 5. Suíte rápida
+A cobertura de linhas atingiu aproximadamente 91,4%, superando a meta original de 70%.
 
-36 testes em ~6 s no total (inclui subir a JVM e o agente do JaCoCo). Nenhum teste usa banco, rede ou espera de tempo.
+Também foi atingida a meta adicional de 90% de cobertura de instruções, considerando o percentual inteiro apresentado pelo relatório JaCoCo.
 
-## 6. Parte do sistema em que a equipe menos confia hoje
+## 6. Cobertura das formas de pagamento
 
-Todo o estado vive em memória: dois pedidos disputando estoque só se comportam bem porque o programa tem uma única
-thread e nenhum banco. Quando a Aula 12 trouxer persistência, a regra "estoque baixa no pagamento" precisará de
-transação — e os testes de integração desta aula são justamente o que vai avisar se ela quebrar.
+| Classe | Instruções | Ramos |
+|---|---:|---:|
+| Pix | 94% | 100% |
+| Boleto | 91% | 80% |
+| CartaoCredito | 97% | 100% |
+| Dinheiro | 93% | 100% |
+| ProcessadorPagamento | 100% | Não aplicável |
+
+As principais regras de aprovação, recusa, validação de valores, parcelamento, vencimento e cálculo de troco foram contempladas pelos testes automatizados.
+
+## 7. Melhorias realizadas
+
+### PedidosUtils
+
+- Separação dos cálculos e formatações do código de demonstração.
+- Geração do número do pedido utilizando o ano atual.
+- Testes de subtotal, frete e desconto.
+- Testes de normalização dos nomes.
+- Testes de formatação e montagem do recibo.
+- Cobertura de 100% das instruções e dos ramos.
+
+### Cliente
+
+- Validação do CPF durante o cadastro e a alteração.
+- Validação de e-mail.
+- Preservação dos dados anteriores em operações inválidas.
+- Testes de leitura e atualização do endereço.
+- Teste da representação textual do cliente.
+
+### Pedido
+
+- Validação de produtos inativos.
+- Validação de estoque insuficiente.
+- Bloqueio da inclusão de produtos duplicados.
+- Proteção dos pedidos pagos.
+- Bloqueio de pagamentos duplicados.
+- Preservação do estoque quando o pagamento não é aprovado.
+
+### App
+
+O teste inicial, que utilizava apenas `assertTrue(true)`, foi substituído por um teste funcional que executa a aplicação e verifica os resultados apresentados no console.
+
+A classe atingiu 77% de cobertura de instruções e 70% de cobertura de ramos.
+
+## 8. O que os testes de integração revelaram
+
+Durante a Aula 11, seis testes falharam porque o estoque não era reduzido após o pagamento.
+
+A partir dessa identificação, foram estabelecidas as seguintes regras:
+
+- Adicionar um item ao pedido não reserva estoque.
+- O estoque é reduzido somente após a aprovação do pagamento.
+- O estoque deve ser verificado novamente antes da cobrança.
+- Caso o estoque esteja insuficiente, a cobrança não deve ser iniciada.
+- Quando o pagamento não é aprovado, o pedido permanece ABERTO, sem redução de estoque e sem comprovante.
+
+Na revisão do back-end, essas regras foram preservadas e complementadas com testes de exceções e verificações utilizando Mockito.
+
+## 9. Justificativa para os trechos não cobertos
+
+O objetivo dos testes é validar o comportamento do sistema, e não necessariamente atingir 100% de cobertura.
+
+Parte das instruções não cobertas pertence à classe App, especialmente às mensagens de falha das demonstrações funcionais e aos caminhos que não são executados durante o funcionamento esperado.
+
+Ainda existem métodos e condições não cobertos nas classes de domínio, pagamento e exceções.
+
+Nenhuma classe foi excluída do relatório para aumentar artificialmente os percentuais.
+
+## 10. Como reproduzir os resultados
+
+Acessar a pasta do back-end:
+
+```bash
+cd back
+```
+
+Executar os testes e gerar o relatório:
+
+```bash
+mvn clean verify
+mvn jacoco:report
+```
+
+O relatório HTML estará disponível em:
+
+```text
+back/target/site/jacoco/index.html
+```
+
+No Windows, estando dentro da pasta back, é possível abrir o relatório utilizando:
+
+```cmd
+start target\site\jacoco\index.html
+```
+
+## 11. Limitações e melhorias futuras
+
+Atualmente, os dados são mantidos em memória e os pagamentos são simulados.
+
+A futura implementação da persistência em banco de dados deverá considerar:
+
+- Controle transacional das operações de estoque.
+- Integridade dos dados.
+- Unicidade do número do pedido.
+- Testes de integração com o banco de dados.
+- Tratamento de exceções na camada de persistência.
+- Confirmação da compensação de boletos.
+- Processamento completo de estornos.
+
+## 12. Conclusão
+
+Os resultados demonstram uma evolução na cobertura dos testes automatizados e na validação das regras de negócio.
+
+A cobertura de linhas superou a meta de 70%, enquanto a cobertura geral de instruções atingiu 90% e a cobertura de ramos atingiu 91%.
+
+As correções realizadas estabelecem uma base para as próximas etapas de persistência de dados e
