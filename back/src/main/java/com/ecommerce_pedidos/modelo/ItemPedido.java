@@ -4,31 +4,34 @@ import java.math.BigDecimal;
 
 public class ItemPedido {
 
-    // 1. Atributos privados e imutáveis
+    private Long id;
 
     private final Produto produto;
     private final int quantidade;
     private final BigDecimal precoPraticado;
 
-    // 2. Construtor com validações
+    // Construtor com validações
 
-    public ItemPedido(Produto produto, int quantidade, BigDecimal precoPraticado) {
+    public ItemPedido(Produto produto, int quantidade,
+                      BigDecimal precoPraticado) {
 
         if (produto == null) {
             throw new IllegalArgumentException(
-                "O produto não pode ser nulo."
+                    "O produto não pode ser nulo."
             );
         }
 
         if (quantidade <= 0) {
             throw new IllegalArgumentException(
-                "A quantidade deve ser maior que zero."
+                    "A quantidade deve ser maior que zero."
             );
         }
 
-        if (precoPraticado == null || precoPraticado.compareTo(BigDecimal.ZERO) < 0) {
+        if (precoPraticado == null
+                || precoPraticado.compareTo(BigDecimal.ZERO) < 0) {
+
             throw new IllegalArgumentException(
-                "O preço não pode ser nulo ou negativo."
+                    "O preço não pode ser nulo ou negativo."
             );
         }
 
@@ -37,38 +40,49 @@ public class ItemPedido {
         this.precoPraticado = precoPraticado;
     }
 
-    // 3. Getters
+    // Identificador do banco de dados
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    // Getters
 
     public Produto getProduto() {
-        return this.produto;
+        return produto;
     }
 
     public int getQuantidade() {
-        return this.quantidade;
+        return quantidade;
     }
 
     public BigDecimal getPrecoPraticado() {
-        return this.precoPraticado;
+        return precoPraticado;
     }
 
-    // 4. Método de negócio
+    // Método de negócio
 
     public BigDecimal calcularSubtotal() {
-        return this.precoPraticado.multiply(
-            BigDecimal.valueOf(this.quantidade)
+
+        return precoPraticado.multiply(
+                BigDecimal.valueOf(quantidade)
         );
     }
 
-    // 5. Sobrescrita do método toString
-
     @Override
     public String toString() {
+
         return String.format(
-            "ItemPedido [Produto: %s, Quantidade: %d, Preço Praticado: R$ %s, Subtotal: R$ %s]",
-            produto.getNome(),
-            quantidade,
-            precoPraticado.toPlainString(),
-            calcularSubtotal().toPlainString()
+                "ItemPedido [Produto: %s, Quantidade: %d, "
+                + "Preço Praticado: R$ %s, Subtotal: R$ %s]",
+                produto.getNome(),
+                quantidade,
+                precoPraticado.toPlainString(),
+                calcularSubtotal().toPlainString()
         );
     }
 }

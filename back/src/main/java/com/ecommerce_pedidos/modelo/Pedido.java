@@ -12,6 +12,8 @@ import com.ecommerce_pedidos.modelo.pagamento.ProcessadorPagamento;
 
 public class Pedido {
 
+    private Long id;
+
     private final String numero;
     private final LocalDate data;
     private final Cliente cliente;
@@ -19,34 +21,90 @@ public class Pedido {
 
     private SituacaoDoPedido situacao = SituacaoDoPedido.ABERTO;
     private ProcessadorPagamento formaPagamento;
+    private String descricaoPagamento;
     private String comprovante;
 
-    // Construtores
+    // ---------- CONSTRUTORES ----------
 
     public Pedido(String numero, Cliente cliente) {
-
-        if (cliente == null) {
-            throw new IllegalArgumentException(
-                "Pedido exige um cliente"
-            );
-        }
-
-        if (numero == null || numero.isBlank()) {
-            throw new IllegalArgumentException(
-                "Número do pedido é obrigatório"
-            );
-        }
-
-        this.numero = numero.trim();
-        this.cliente = cliente;
-        this.data = LocalDate.now();
+        this(numero, cliente, LocalDate.now());
     }
 
     public Pedido(Cliente cliente) {
         this(PedidosUtils.gerarNumeroDoPedido(), cliente);
     }
 
-    // Getters
+    private Pedido(String numero, Cliente cliente, LocalDate data) {
+
+        if (cliente == null) {
+            throw new IllegalArgumentException(
+                    "Pedido exige um cliente");
+        }
+
+        if (numero == null || numero.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Número do pedido é obrigatório");
+        }
+
+        if (data == null) {
+            throw new IllegalArgumentException(
+                    "Data do pedido é obrigatória");
+        }
+
+        this.numero = numero.trim();
+        this.cliente = cliente;
+        this.data = data;
+    }
+
+    // ---------- RECONSTRUÇÃO DO BANCO ----------
+
+    public static Pedido reconstruir(
+            Long id,
+            String numero,
+            Cliente cliente,
+            LocalDate data,
+            SituacaoDoPedido situacao,
+            String descricaoPagamento,
+            String comprovante,
+            List<ItemPedido> itens) {
+
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException(
+                    "O ID do pedido deve ser válido.");
+        }
+
+        if (situacao == null) {
+            throw new IllegalArgumentException(
+                    "A situação do pedido é obrigatória.");
+        }
+
+        if (itens == null || itens.contains(null)) {
+            throw new IllegalArgumentException(
+                    "A lista de itens deve ser válida.");
+        }
+
+        Pedido pedido = new Pedido(numero, cliente, data);
+
+        pedido.id = id;
+        pedido.situacao = situacao;
+        pedido.descricaoPagamento = descricaoPagamento;
+        pedido.comprovante = comprovante;
+        pedido.itens.addAll(itens);
+
+        return pedido;
+    }
+
+    // ---------- IDENTIFICADOR ----------
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    // ---------- GETTERS ----------
 
     public String getNumero() {
         return numero;
@@ -68,6 +126,10 @@ public class Pedido {
         return formaPagamento;
     }
 
+    public String getDescricaoPagamento() {
+        return descricaoPagamento;
+    }
+
     public String getComprovante() {
         return comprovante;
     }
@@ -76,61 +138,54 @@ public class Pedido {
         return Collections.unmodifiableList(itens);
     }
 
-    // Adiciona um produto ao pedido
+    // ---------- ADICIONAR ITEM ----------
 
     public void adicionarItem(Produto produto, int quantidade)
             throws EstoqueInsuficienteException {
 
         if (situacao != SituacaoDoPedido.ABERTO) {
             throw new IllegalStateException(
-                "Não é possível alterar um pedido que não está aberto"
-            );
+                    "Não é possível alterar um pedido que não está aberto");
         }
 
         if (produto == null) {
             throw new IllegalArgumentException(
-                "Produto é obrigatório"
-            );
+                    "Produto é obrigatório");
         }
 
         if (quantidade <= 0) {
             throw new IllegalArgumentException(
-                "A quantidade deve ser maior que zero"
-            );
+                    "A quantidade deve ser maior que zero");
         }
-
-        // Verifica se o produto está ativo
 
         if (!produto.isAtivo()) {
             throw new IllegalStateException(
-                "Produto inativo: " + produto.getNome()
-            );
+                    "Produto inativo: " + produto.getNome());
         }
-
-        // Verifica a disponibilidade do estoque
 
         if (!produto.temEstoqueDisponivel(quantidade)) {
             throw new EstoqueInsuficienteException(
-                produto, quantidade
-            );
+                    produto, quantidade);
         }
 
-        // Impede produtos duplicados
-
         for (ItemPedido item : itens) {
-            if (item.getProduto().getCodigo().equals(produto.getCodigo())) {
+
+            if (item.getProduto().getCodigo()
+                    .equals(produto.getCodigo())) {
+
                 throw new IllegalStateException(
-                    "Produto já está no pedido: " + produto.getNome()
-                );
+                        "Produto já está no pedido: "
+                        + produto.getNome());
             }
         }
 
         itens.add(
-            new ItemPedido(produto, quantidade, produto.getPreco())
+                new ItemPedido(
+                        produto,
+                        quantidade,
+                        produto.getPreco())
         );
     }
-
-    // Sobrecarga: adiciona uma unidade por padrão
 
     public void adicionarItem(Produto produto)
             throws EstoqueInsuficienteException {
@@ -138,7 +193,7 @@ public class Pedido {
         adicionarItem(produto, 1);
     }
 
-    // Calcula o valor total do pedido
+    // ---------- VALOR TOTAL ----------
 
     public BigDecimal calcularValorTotal() {
 
@@ -151,81 +206,77 @@ public class Pedido {
         return total;
     }
 
-    // Processamento polimórfico do pagamento
+    // ---------- PAGAMENTO ----------
 
     public boolean pagar(ProcessadorPagamento processador)
             throws EstoqueInsuficienteException {
 
         if (processador == null) {
             throw new IllegalArgumentException(
-                "Forma de pagamento é obrigatória"
-            );
+                    "Forma de pagamento é obrigatória");
         }
 
         if (itens.isEmpty()) {
             throw new IllegalStateException(
-                "Pedido sem itens não pode ser pago"
-            );
+                    "Pedido sem itens não pode ser pago");
         }
 
         if (situacao != SituacaoDoPedido.ABERTO) {
             throw new IllegalStateException(
-                "Somente pedidos abertos podem ser pagos"
-            );
+                    "Somente pedidos abertos podem ser pagos");
         }
-
-        // Verifica os produtos e o estoque antes do pagamento
 
         for (ItemPedido item : itens) {
 
             if (!item.getProduto().isAtivo()) {
                 throw new IllegalStateException(
-                    "Produto inativo: " + item.getProduto().getNome()
-                );
+                        "Produto inativo: "
+                        + item.getProduto().getNome());
             }
 
-            if (!item.getProduto().temEstoqueDisponivel(item.getQuantidade())) {
+            if (!item.getProduto()
+                    .temEstoqueDisponivel(item.getQuantidade())) {
+
                 throw new EstoqueInsuficienteException(
-                    item.getProduto(),
-                    item.getQuantidade()
-                );
+                        item.getProduto(),
+                        item.getQuantidade());
             }
         }
 
-        // Processamento polimórfico
-
-        boolean aprovado = processador.processar(calcularValorTotal());
+        boolean aprovado =
+                processador.processar(calcularValorTotal());
 
         if (aprovado) {
 
-            // Baixa o estoque somente após a aprovação
-
             for (ItemPedido item : itens) {
-                item.getProduto().baixarEstoque(item.getQuantidade());
+
+                item.getProduto().baixarEstoque(
+                        item.getQuantidade());
             }
 
             this.situacao = SituacaoDoPedido.PAGO;
             this.formaPagamento = processador;
+            this.descricaoPagamento = processador.getDescricao();
             this.comprovante = processador.getComprovante();
         }
 
         return aprovado;
     }
 
-    // Representação textual do pedido
+    // ---------- TOSTRING ----------
 
     @Override
     public String toString() {
 
         return String.format(
-            "Pedido %s - Cliente: %s - Data: %s - "
+                "Pedido %s - Cliente: %s - Data: %s - "
                 + "%d item(ns) - Total: R$ %s - Situação: %s",
-            numero,
-            cliente.getNome(),
-            data,
-            itens.size(),
-            calcularValorTotal().toPlainString(),
-            situacao
+                numero,
+                cliente.getNome(),
+                data,
+                itens.size(),
+                calcularValorTotal().toPlainString(),
+                situacao
         );
     }
 }

@@ -4,6 +4,7 @@ public class Cliente extends Pessoa {
 
     private static final String REGEX_EMAIL = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
 
+    private Long id;
     private String email;
     private String telefone;
     private String rua;
@@ -27,6 +28,16 @@ public class Cliente extends Pessoa {
         this.cidade = cidade;
         this.estado = estado;
         this.paisNacao = paisNacao;
+    }
+
+    // Identificador utilizado na persistência do banco de dados
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     // Validação específica do CPF
