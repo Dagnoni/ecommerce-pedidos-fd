@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
 import com.ecommerce_pedidos.modelo.pagamento.Pix;
 import com.ecommerce_pedidos.modelo.pagamento.Dinheiro;
 
@@ -97,7 +98,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve somar o total corretamente com um item")
-    void deveSomarTotalComUmItem() {
+    void deveSomarTotalComUmItem()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         assertEquals(
@@ -108,7 +111,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve somar o total corretamente com dois itens")
-    void deveSomarTotalComDoisItens() {
+    void deveSomarTotalComDoisItens()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 2);
         pedido.adicionarItem(mouse, 3);
 
@@ -120,7 +125,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve adicionar uma unidade por padrão")
-    void deveAdicionarUmaUnidadePorPadrao() {
+    void deveAdicionarUmaUnidadePorPadrao()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook);
 
         assertEquals(1, pedido.getItens().get(0).getQuantidade());
@@ -128,7 +135,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve preservar o estoque ao adicionar um produto")
-    void devePreservarEstoqueAoAdicionarProduto() {
+    void devePreservarEstoqueAoAdicionarProduto()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 2);
 
         assertEquals(5, notebook.getQuantidadeEmEstoque());
@@ -147,7 +156,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve recusar produtos com o mesmo código")
-    void deveRecusarProdutoDuplicado() {
+    void deveRecusarProdutoDuplicado()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         Produto outroNotebook = new Produto(
@@ -165,7 +176,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve proteger a lista de itens")
-    void deveProtegerListaDeItens() {
+    void deveProtegerListaDeItens()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         assertThrows(
@@ -179,15 +192,18 @@ class PedidoTest {
     // ---------- Validações e exceções ----------
 
     @Test
-    @DisplayName("Deve recusar quando o estoque é insuficiente")
+    @DisplayName("Deve lançar exceção personalizada quando o estoque é insuficiente")
     void deveRecusarEstoqueInsuficiente() {
-        IllegalStateException erro = assertThrows(
-            IllegalStateException.class,
+
+        EstoqueInsuficienteException erro = assertThrows(
+            EstoqueInsuficienteException.class,
             () -> pedido.adicionarItem(notebook, 50)
         );
 
         assertAll(
             () -> assertTrue(erro.getMessage().contains("Notebook")),
+            () -> assertSame(notebook, erro.getProduto()),
+            () -> assertEquals(50, erro.getQuantidadeSolicitada()),
             () -> assertEquals(5, notebook.getQuantidadeEmEstoque()),
             () -> assertTrue(pedido.getItens().isEmpty())
         );
@@ -212,7 +228,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve alterar a situação para PAGO após aprovação")
-    void deveAlterarSituacaoAposPagamento() {
+    void deveAlterarSituacaoAposPagamento()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         Pix pix = new Pix(
@@ -232,7 +250,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve baixar o estoque após pagamento aprovado")
-    void deveBaixarEstoqueAposPagamento() {
+    void deveBaixarEstoqueAposPagamento()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 2);
 
         Pix pix = new Pix(
@@ -246,7 +266,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve preservar o pedido quando o pagamento é recusado")
-    void devePreservarPedidoQuandoPagamentoRecusado() {
+    void devePreservarPedidoQuandoPagamentoRecusado()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         Dinheiro dinheiro = new Dinheiro(new BigDecimal("100.00"));
@@ -278,7 +300,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve impedir pagamento com processador nulo")
-    void deveImpedirPagamentoComProcessadorNulo() {
+    void deveImpedirPagamentoComProcessadorNulo()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         assertThrows(
@@ -289,7 +313,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve impedir pagamento duplicado")
-    void deveImpedirPagamentoDuplicado() {
+    void deveImpedirPagamentoDuplicado()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         Pix pix = new Pix(
@@ -308,7 +334,9 @@ class PedidoTest {
 
     @Test
     @DisplayName("Deve impedir inclusão de itens em pedido pago")
-    void deveImpedirInclusaoDeItensEmPedidoPago() {
+    void deveImpedirInclusaoDeItensEmPedidoPago()
+            throws EstoqueInsuficienteException {
+
         pedido.adicionarItem(notebook, 1);
 
         Pix pix = new Pix(
@@ -328,6 +356,37 @@ class PedidoTest {
                 0, new BigDecimal("3000.00")
                     .compareTo(pedido.calcularValorTotal())
             )
+        );
+    }
+
+    @Test
+    @DisplayName("Deve impedir pagamento quando o estoque fica insuficiente")
+    void deveImpedirPagamentoQuandoEstoqueFicaInsuficiente()
+            throws EstoqueInsuficienteException {
+
+        pedido.adicionarItem(notebook, 3);
+
+        // Simula a redução do estoque por outra operação.
+        notebook.baixarEstoque(4);
+
+        Pix pix = new Pix(
+            pedido.calcularValorTotal(), "ana@exemplo.com"
+        );
+
+        EstoqueInsuficienteException erro = assertThrows(
+            EstoqueInsuficienteException.class,
+            () -> pedido.pagar(pix)
+        );
+
+        assertAll(
+            () -> assertSame(notebook, erro.getProduto()),
+            () -> assertEquals(3, erro.getQuantidadeSolicitada()),
+            () -> assertEquals(1, notebook.getQuantidadeEmEstoque()),
+            () -> assertEquals(
+                SituacaoDoPedido.ABERTO, pedido.getSituacao()
+            ),
+            () -> assertNull(pedido.getComprovante()),
+            () -> assertNull(pedido.getFormaPagamento())
         );
     }
 }

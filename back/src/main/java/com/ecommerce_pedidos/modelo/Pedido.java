@@ -78,7 +78,8 @@ public class Pedido {
 
     // Adiciona um produto ao pedido
 
-    public void adicionarItem(Produto produto, int quantidade) {
+    public void adicionarItem(Produto produto, int quantidade)
+            throws EstoqueInsuficienteException {
 
         if (situacao != SituacaoDoPedido.ABERTO) {
             throw new IllegalStateException(
@@ -98,19 +99,26 @@ public class Pedido {
             );
         }
 
-        if (!produto.temEstoqueDisponivel(quantidade)) {
+        // Verifica se o produto está ativo
+
+        if (!produto.isAtivo()) {
             throw new IllegalStateException(
-                "Estoque insuficiente ou produto indisponível: "
-                + produto.getNome()
+                "Produto inativo: " + produto.getNome()
             );
         }
 
-        // Verifica produtos duplicados pelo código
+        // Verifica a disponibilidade do estoque
+
+        if (!produto.temEstoqueDisponivel(quantidade)) {
+            throw new EstoqueInsuficienteException(
+                produto, quantidade
+            );
+        }
+
+        // Impede produtos duplicados
 
         for (ItemPedido item : itens) {
-            if (item.getProduto().getCodigo()
-                    .equals(produto.getCodigo())) {
-
+            if (item.getProduto().getCodigo().equals(produto.getCodigo())) {
                 throw new IllegalStateException(
                     "Produto já está no pedido: " + produto.getNome()
                 );
@@ -124,7 +132,9 @@ public class Pedido {
 
     // Sobrecarga: adiciona uma unidade por padrão
 
-    public void adicionarItem(Produto produto) {
+    public void adicionarItem(Produto produto)
+            throws EstoqueInsuficienteException {
+
         adicionarItem(produto, 1);
     }
 
@@ -143,7 +153,8 @@ public class Pedido {
 
     // Processamento polimórfico do pagamento
 
-    public boolean pagar(ProcessadorPagamento processador) {
+    public boolean pagar(ProcessadorPagamento processador)
+            throws EstoqueInsuficienteException {
 
         if (processador == null) {
             throw new IllegalArgumentException(
@@ -163,44 +174,34 @@ public class Pedido {
             );
         }
 
-        // Verifica o estoque antes do pagamento
+        // Verifica os produtos e o estoque antes do pagamento
 
         for (ItemPedido item : itens) {
 
-            if (!item.getProduto()
-                    .temEstoqueDisponivel(item.getQuantidade())) {
-
+            if (!item.getProduto().isAtivo()) {
                 throw new IllegalStateException(
-                    "Estoque insuficiente: "
-                    + item.getProduto().getNome()
+                    "Produto inativo: " + item.getProduto().getNome()
+                );
+            }
+
+            if (!item.getProduto().temEstoqueDisponivel(item.getQuantidade())) {
+                throw new EstoqueInsuficienteException(
+                    item.getProduto(),
+                    item.getQuantidade()
                 );
             }
         }
 
-        // Processa o pagamento utilizando polimorfismo
+        // Processamento polimórfico
 
-        boolean aprovado = processador.processar(
-            calcularValorTotal()
-        );
+        boolean aprovado = processador.processar(calcularValorTotal());
 
         if (aprovado) {
 
             // Baixa o estoque somente após a aprovação
 
             for (ItemPedido item : itens) {
-
-                try {
-                    item.getProduto().baixarEstoque(
-                        item.getQuantidade()
-                    );
-
-                } catch (EstoqueInsuficienteException e) {
-
-                    throw new IllegalStateException(
-                        "Estoque insuficiente: "
-                        + item.getProduto().getNome(), e
-                    );
-                }
+                item.getProduto().baixarEstoque(item.getQuantidade());
             }
 
             this.situacao = SituacaoDoPedido.PAGO;
@@ -218,7 +219,7 @@ public class Pedido {
 
         return String.format(
             "Pedido %s - Cliente: %s - Data: %s - "
-            + "%d item(ns) - Total: R$ %s - Situação: %s",
+                + "%d item(ns) - Total: R$ %s - Situação: %s",
             numero,
             cliente.getNome(),
             data,

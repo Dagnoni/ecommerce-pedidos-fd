@@ -7,10 +7,6 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-//import com.ecommerce_pedidos.excecao.ClienteNaoEncontradoException;
-//import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
-//import com.ecommerce_pedidos.excecao.PagamentoRecusadoException;
-//import com.ecommerce_pedidos.excecao.PedidoInvalidoException;
 import com.ecommerce_pedidos.modelo.Produto;
 
 class ExcecoesTest {
@@ -65,4 +61,50 @@ class ExcecoesTest {
         assertNull(erro.getCause());
         assertEquals("Pedido sem itens", erro.getMotivo());
     }
+    @Test
+@DisplayName("Deve preservar a causa original do pagamento recusado")
+void devePreservarCausaDoPagamentoRecusado() {
+
+    IllegalStateException causa =
+        new IllegalStateException("Falha no processamento");
+
+    PagamentoRecusadoException erro =
+        new PagamentoRecusadoException(
+            "Pix", "Pagamento não aprovado", causa
+        );
+
+    assertAll(
+        () -> assertSame(causa, erro.getCause()),
+        () -> assertEquals("Pagamento não aprovado", erro.getMotivo()),
+        () -> assertEquals(
+            "Pagamento por Pix recusado: Pagamento não aprovado",
+            erro.getMessage()
+        )
+    );
+}
+
+@Test
+@DisplayName("Deve preservar a causa original do estoque insuficiente")
+void devePreservarCausaDoEstoqueInsuficiente() {
+
+    Produto notebook = new Produto(
+        "NOTE-001", "Notebook",
+        new BigDecimal("3000.00"), 5
+    );
+
+    IllegalStateException causa =
+        new IllegalStateException("Estoque indisponível");
+
+    EstoqueInsuficienteException erro =
+        new EstoqueInsuficienteException(notebook, 10, causa);
+
+    assertAll(
+        () -> assertSame(causa, erro.getCause()),
+        () -> assertSame(notebook, erro.getProduto()),
+        () -> assertEquals(10, erro.getQuantidadeSolicitada()),
+        () -> assertEquals(
+            "disponível 5, solicitado 10", erro.getMotivo()
+        )
+    );
+}
 }

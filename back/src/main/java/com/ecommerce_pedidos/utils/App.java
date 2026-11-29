@@ -13,26 +13,25 @@ import com.ecommerce_pedidos.modelo.pagamento.Dinheiro;
 import com.ecommerce_pedidos.modelo.pagamento.Estornavel;
 import com.ecommerce_pedidos.modelo.pagamento.Pix;
 import com.ecommerce_pedidos.modelo.pagamento.ProcessadorPagamento;
+import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
 
 public class App {
 
-    public static void main(String[] args) {
+    public static void main(String[] args)
+            throws EstoqueInsuficienteException {
 
         // ---- Catálogo e cliente (Aulas 04 a 06) ----
 
         Produto teclado = new Produto(
-            "TEC-001", "Teclado", new BigDecimal("150.00"), 8
-        );
+                "TEC-001", "Teclado", new BigDecimal("150.00"), 8);
 
         Produto monitor = new Produto(
-            "MON-001", "Monitor", new BigDecimal("899.90"), 76
-        );
+                "MON-001", "Monitor", new BigDecimal("899.90"), 76);
 
         Cliente cliente = new Cliente(
-            "Ana Souza", "12345678900", "ana@exemplo.com",
-            "11999990000", "Rua das Flores", "Centro", 100,
-            "São Carlos", "SP", "Brasil"
-        );
+                "Ana Souza", "12345678900", "ana@exemplo.com",
+                "11999990000", "Rua das Flores", "Centro", 100,
+                "São Carlos", "SP", "Brasil");
 
         System.out.println(cliente.getIdentificacao());
 
@@ -41,20 +40,17 @@ public class App {
         BigDecimal valorCompra = new BigDecimal("150.00");
 
         List<ProcessadorPagamento> formas = List.of(
-            new Pix(valorCompra, "ana@exemplo.com"),
+                new Pix(valorCompra, "ana@exemplo.com"),
 
-            new Boleto(
-                valorCompra,
-                "34191-79001",
-                LocalDate.now().plusDays(5)
-            ),
+                new Boleto(
+                        valorCompra,
+                        "34191-79001",
+                        LocalDate.now().plusDays(5)),
 
-            new CartaoCredito(
-                valorCompra,
-                "4111111111111111",
-                3
-            )
-        );
+                new CartaoCredito(
+                        valorCompra,
+                        "4111111111111111",
+                        3));
 
         System.out.println("\n--- Laço polimórfico ---");
 
@@ -65,9 +61,8 @@ public class App {
             boolean ok = forma.processar(valorCompra);
 
             System.out.println(
-                ok ? "Aprovado: " + forma.getComprovante()
-                   : "Aguardando compensação"
-            );
+                    ok ? "Aprovado: " + forma.getComprovante()
+                            : "Aguardando compensação");
         }
 
         // ---- Princípio aberto/fechado ----
@@ -97,22 +92,19 @@ public class App {
         System.out.println("Total: R$ " + pedido.calcularValorTotal());
 
         Pix pix = new Pix(
-            pedido.calcularValorTotal(),
-            "ana@exemplo.com"
-        );
+                pedido.calcularValorTotal(),
+                "ana@exemplo.com");
 
         boolean pago = pedido.pagar(pix);
 
         System.out.println(
-            "Pagar com Pix -> aprovado: " + pago + " | " + pedido
-        );
+                "Pagar com Pix -> aprovado: " + pago + " | " + pedido);
 
         // ---- Demonstração da interface Estornavel ----
         // A demonstração é separada do pedido pago.
 
         ProcessadorPagamento usado = new Pix(
-            valorCompra, "ana@exemplo.com"
-        );
+                valorCompra, "ana@exemplo.com");
 
         if (usado.processar(valorCompra)) {
             if (usado instanceof Estornavel estornavel) {
@@ -129,33 +121,28 @@ public class App {
         pedidoBoleto.adicionarItem(monitor, 1);
 
         boolean aprovadoBoleto = pedidoBoleto.pagar(
-            new Boleto(
-                pedidoBoleto.calcularValorTotal(),
-                "34191-79002",
-                LocalDate.now().plusDays(3)
-            )
-        );
+                new Boleto(
+                        pedidoBoleto.calcularValorTotal(),
+                        "34191-79002",
+                        LocalDate.now().plusDays(3)));
 
         System.out.println(
-            "Pagar com Boleto -> aprovado: " + aprovadoBoleto
-            + " (esperado false) | " + pedidoBoleto.getSituacao()
-        );
+                "Pagar com Boleto -> aprovado: " + aprovadoBoleto
+                        + " (esperado false) | " + pedidoBoleto.getSituacao());
 
         // Validação do parcelamento
 
         try {
             new CartaoCredito(
-                new BigDecimal("100.00"),
-                "4111111111111111",
-                15
-            );
+                    new BigDecimal("100.00"),
+                    "4111111111111111",
+                    15);
 
             System.out.println("FALHOU: aceitou 15 parcelas");
 
         } catch (IllegalArgumentException e) {
             System.out.println(
-                "OK: recusou parcelamento inválido -> " + e.getMessage()
-            );
+                    "OK: recusou parcelamento inválido -> " + e.getMessage());
         }
 
         // Validação de pedido vazio
@@ -168,9 +155,8 @@ public class App {
 
         } catch (IllegalStateException e) {
             System.out.println(
-                "OK: recusou pagamento de pedido sem itens -> "
-                + e.getMessage()
-            );
+                    "OK: recusou pagamento de pedido sem itens -> "
+                            + e.getMessage());
         }
 
         // Validação de processador nulo
@@ -182,27 +168,23 @@ public class App {
 
         } catch (IllegalArgumentException e) {
             System.out.println(
-                "OK: recusou processador null -> " + e.getMessage()
-            );
+                    "OK: recusou processador null -> " + e.getMessage());
         }
 
         // Validação de pagamento duplicado
 
         try {
             pedido.pagar(
-                new CartaoCredito(
-                    pedido.calcularValorTotal(),
-                    "4111111111111111",
-                    2
-                )
-            );
+                    new CartaoCredito(
+                            pedido.calcularValorTotal(),
+                            "4111111111111111",
+                            2));
 
             System.out.println("FALHOU: pagou um pedido que já estava pago");
 
         } catch (IllegalStateException e) {
             System.out.println(
-                "OK: recusou pagar pedido já pago -> " + e.getMessage()
-            );
+                    "OK: recusou pagar pedido já pago -> " + e.getMessage());
         }
 
         // ---- Testes de integridade (Aula 07) ----
@@ -214,8 +196,7 @@ public class App {
 
         } catch (IllegalArgumentException e) {
             System.out.println(
-                "OK: recusou pedido sem cliente -> " + e.getMessage()
-            );
+                    "OK: recusou pedido sem cliente -> " + e.getMessage());
         }
 
         // Pedido aberto para testar as validações dos itens
@@ -229,8 +210,7 @@ public class App {
 
         } catch (IllegalArgumentException e) {
             System.out.println(
-                "OK: recusou item sem produto -> " + e.getMessage()
-            );
+                    "OK: recusou item sem produto -> " + e.getMessage());
         }
 
         // Validação de estoque
@@ -240,10 +220,9 @@ public class App {
 
             System.out.println("FALHOU: aceitou quantidade maior que o estoque");
 
-        } catch (IllegalStateException e) {
+        } catch (EstoqueInsuficienteException e) {
             System.out.println(
-                "OK: recusou estoque insuficiente -> " + e.getMessage()
-            );
+                    "OK: recusou estoque insuficiente -> " + e.getMessage());
         }
 
         // Proteção da lista de itens
@@ -255,8 +234,7 @@ public class App {
 
         } catch (UnsupportedOperationException e) {
             System.out.println(
-                "OK: lista de itens protegida contra alteração externa"
-            );
+                    "OK: lista de itens protegida contra alteração externa");
         }
 
         // Proteção de pedidos pagos
@@ -268,17 +246,15 @@ public class App {
 
         } catch (IllegalStateException e) {
             System.out.println(
-                "OK: recusou alteração de pedido pago -> " + e.getMessage()
-            );
+                    "OK: recusou alteração de pedido pago -> " + e.getMessage());
         }
 
         // Validação de valor divergente no pagamento
 
         try {
             Pix pixInvalido = new Pix(
-                new BigDecimal("100.00"),
-                "ana@exemplo.com"
-            );
+                    new BigDecimal("100.00"),
+                    "ana@exemplo.com");
 
             pixInvalido.processar(valorCompra);
 
@@ -286,8 +262,7 @@ public class App {
 
         } catch (IllegalArgumentException e) {
             System.out.println(
-                "OK: recusou valor divergente -> " + e.getMessage()
-            );
+                    "OK: recusou valor divergente -> " + e.getMessage());
         }
     }
 }
