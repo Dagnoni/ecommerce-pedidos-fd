@@ -1,0 +1,73 @@
+/* o próprio <form> é a grade: dados | resumo */
+.pagamento {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.pagamento__dados {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pagamento__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pagamento__bloco h2 {
+  font-size: 16px;
+}
+
+.pagamento__grade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* opções Cartão / Pix / Boleto */
+.pagamento__formas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pagamento__forma {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pagamento__forma--ativa {
+  border-color: var(--cor-primaria);
+  background: var(--cor-destaque);
+}
+
+.pagamento__aviso {
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+
+/* confirmação / carrinho vazio */
+.pagamento-ok {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 0;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .pagamento {
+    grid-template-columns: 1fr;
+  }
+}
