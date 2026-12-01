@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+
 import { ROTAS } from "../routes/paths";
+import { Link, useNavigate } from "react-router-dom";
 import { useCarrinho } from "../context/CarrinhoContext";
 import { criarPedido } from "../services/pedidoservice";
 import Campo from "../components/Campo/Campo";
@@ -80,7 +81,15 @@ export default function Pagamento() {
         total,
       });
 
-      setPedido(resposta || {});
+      // guarda uma cópia do pedido para a tela de confirmação, porque o carrinho vai ser esvaziado
+      const pedidoConfirmado = {
+        id: resposta?.id,
+        itens,
+        total,
+        formaPagamento: forma,
+        endereco: { cep: form.cep, endereco: form.endereco, cidade: form.cidade },
+      };
+      navigate(ROTAS.confirmacao, { state: { pedido: pedidoConfirmado }, replace: true });
       limpar(); // esvazia o carrinho
     } catch {
       setErroGeral("Não foi possível finalizar o pedido. Tente novamente.");
@@ -89,6 +98,22 @@ export default function Pagamento() {
     }
   }
 
+   // 1) nada no carrinho: não há o que pagar
+  if (itens.length === 0) {
+    return (
+      <section className="pagamento-ok">
+        <h1>Seu carrinho está vazio</h1>
+        <Link to={ROTAS.catalogo} className="botao botao--primario">
+          Ver catálogo
+        </Link>
+      </section>
+    );
+  }
+
+
+
+
+      
   // 1) pedido criado: tela de confirmação (precisa vir antes do teste do carrinho vazio)
   if (pedido) {
     return (
