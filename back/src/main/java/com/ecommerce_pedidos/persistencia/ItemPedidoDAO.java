@@ -1,10 +1,6 @@
 package com.ecommerce_pedidos.persistencia;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,8 +27,7 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
     private static final String ATUALIZAR =
             "UPDATE item_pedido i "
             + "INNER JOIN pedido p ON i.pedido_id = p.id "
-            + "SET i.produto_id = ?, i.quantidade = ?, "
-            + "i.preco_praticado = ? "
+            + "SET i.produto_id = ?, i.quantidade = ?, i.preco_praticado = ? "
             + "WHERE i.id = ? AND p.situacao = 'ABERTO'";
 
     private static final String EXCLUIR =
@@ -40,13 +35,11 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
             + "INNER JOIN pedido p ON i.pedido_id = p.id "
             + "WHERE i.id = ? AND p.situacao = 'ABERTO'";
 
-    // ---------- CREATE ----------
+    // CREATE
 
     @Override
     public ItemPedido inserir(Long pedidoId, ItemPedido item) {
-
         try (Connection c = ConexaoFactory.abrir()) {
-
             return inserir(c, pedidoId, item);
 
         } catch (SQLException e) {
@@ -58,66 +51,48 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
     public ItemPedido inserir(Connection c, Long pedidoId,
                               ItemPedido item) throws SQLException {
 
-        if (pedidoId == null || pedidoId <= 0) {
-            throw new IllegalArgumentException(
-                    "O ID do pedido deve ser válido.");
-        }
-
-        if (item == null) {
-            throw new IllegalArgumentException(
-                    "Item do pedido não pode ser nulo.");
-        }
+        validarId(pedidoId, "O ID do pedido deve ser válido.");
+        validarItem(item);
 
         if (item.getId() != null) {
-            throw new IllegalArgumentException(
-                    "Item já possui um ID.");
+            throw new IllegalArgumentException("Item já possui um ID.");
         }
 
-        if (item.getProduto().getId() == null
-                || item.getProduto().getId() <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Produto deve estar cadastrado no banco.");
-        }
+        validarId(item.getProduto().getId(),
+                "Produto deve estar cadastrado no banco.");
 
         try (PreparedStatement ps = c.prepareStatement(
                 INSERIR, Statement.RETURN_GENERATED_KEYS)) {
 
-            ps.setLong(1, item.getProduto().getId());
-            ps.setInt(2, item.getQuantidade());
-            ps.setBigDecimal(3, item.getPrecoPraticado());
+            preencherDados(ps, item);
             ps.setLong(4, pedidoId);
 
-            int linhas = ps.executeUpdate();
-
-            if (linhas == 0) {
+            if (ps.executeUpdate() == 0) {
                 throw new RepositorioException(
                         "Pedido inexistente ou não está aberto.");
             }
 
             try (ResultSet rs = ps.getGeneratedKeys()) {
-
-                if (rs.next()) {
-                    item.setId(rs.getLong(1));
-                } else {
+                if (!rs.next()) {
                     throw new RepositorioException(
                             "Não foi possível recuperar o ID do item.");
                 }
+
+                item.setId(rs.getLong(1));
             }
 
             return item;
+
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw tratarIntegridade(e);
         }
     }
 
-    // ---------- READ ----------
+    // READ
 
     @Override
     public Optional<ItemPedido> buscarPorId(Long id) {
-
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "O ID do item deve ser válido.");
-        }
+        validarId(id, "O ID do item deve ser válido.");
 
         String sql = CONSULTAR + "WHERE i.id = ?";
 
@@ -127,7 +102,6 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
             ps.setLong(1, id);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 if (rs.next()) {
                     return Optional.of(mapearItem(rs));
                 }
@@ -143,9 +117,7 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
 
     @Override
     public List<ItemPedido> listarPorPedido(Long pedidoId) {
-
         try (Connection c = ConexaoFactory.abrir()) {
-
             return listarPorPedido(c, pedidoId);
 
         } catch (SQLException e) {
@@ -154,16 +126,12 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
         }
     }
 
-    public List<ItemPedido> listarPorPedido(
-            Connection c, Long pedidoId) throws SQLException {
+    public List<ItemPedido> listarPorPedido(Connection c, Long pedidoId)
+            throws SQLException {
 
-        if (pedidoId == null || pedidoId <= 0) {
-            throw new IllegalArgumentException(
-                    "O ID do pedido deve ser válido.");
-        }
+        validarId(pedidoId, "O ID do pedido deve ser válido.");
 
         String sql = CONSULTAR + "WHERE i.pedido_id = ?";
-
         List<ItemPedido> itens = new ArrayList<>();
 
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -171,7 +139,6 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
             ps.setLong(1, pedidoId);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 while (rs.next()) {
                     itens.add(mapearItem(rs));
                 }
@@ -181,42 +148,28 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
         return itens;
     }
 
-    // ---------- UPDATE ----------
+    // UPDATE
 
     @Override
     public void atualizar(ItemPedido item) {
-
-        if (item == null) {
-            throw new IllegalArgumentException(
-                    "Item não pode ser nulo.");
-        }
-
-        if (item.getId() == null || item.getId() <= 0) {
-            throw new IllegalArgumentException(
-                    "Item deve possuir um ID válido.");
-        }
-
-        if (item.getProduto().getId() == null
-                || item.getProduto().getId() <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Produto deve estar cadastrado no banco.");
-        }
+        validarItem(item);
+        validarId(item.getId(), "Item deve possuir um ID válido.");
+        validarId(item.getProduto().getId(),
+                "Produto deve estar cadastrado no banco.");
 
         try (Connection c = ConexaoFactory.abrir();
              PreparedStatement ps = c.prepareStatement(ATUALIZAR)) {
 
-            ps.setLong(1, item.getProduto().getId());
-            ps.setInt(2, item.getQuantidade());
-            ps.setBigDecimal(3, item.getPrecoPraticado());
+            preencherDados(ps, item);
             ps.setLong(4, item.getId());
 
-            int linhas = ps.executeUpdate();
-
-            if (linhas == 0) {
+            if (ps.executeUpdate() == 0) {
                 throw new RepositorioException(
                         "Item inexistente ou pedido não está aberto.");
             }
+
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw tratarIntegridade(e);
 
         } catch (SQLException e) {
             throw new RepositorioException(
@@ -224,24 +177,18 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
         }
     }
 
-    // ---------- DELETE ----------
+    // DELETE
 
     @Override
     public void remover(Long id) {
-
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "O ID do item deve ser válido.");
-        }
+        validarId(id, "O ID do item deve ser válido.");
 
         try (Connection c = ConexaoFactory.abrir();
              PreparedStatement ps = c.prepareStatement(EXCLUIR)) {
 
             ps.setLong(1, id);
 
-            int linhas = ps.executeUpdate();
-
-            if (linhas == 0) {
+            if (ps.executeUpdate() == 0) {
                 throw new RepositorioException(
                         "Item inexistente ou pedido não está aberto.");
             }
@@ -252,16 +199,22 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
         }
     }
 
-    // ---------- MÉTODO AUXILIAR ----------
+    // MÉTODOS AUXILIARES
+
+    private void preencherDados(PreparedStatement ps, ItemPedido item)
+            throws SQLException {
+
+        ps.setLong(1, item.getProduto().getId());
+        ps.setInt(2, item.getQuantidade());
+        ps.setBigDecimal(3, item.getPrecoPraticado());
+    }
 
     private ItemPedido mapearItem(ResultSet rs) throws SQLException {
-
         Produto produto = new Produto(
                 rs.getString("codigo"),
                 rs.getString("nome"),
                 rs.getBigDecimal("preco"),
-                rs.getInt("quantidade_em_estoque")
-        );
+                rs.getInt("quantidade_em_estoque"));
 
         produto.setId(rs.getLong("produto_id"));
         produto.setDescricao(rs.getString("descricao"));
@@ -273,11 +226,40 @@ public class ItemPedidoDAO implements RepositorioItemPedido {
         ItemPedido item = new ItemPedido(
                 produto,
                 rs.getInt("quantidade"),
-                rs.getBigDecimal("preco_praticado")
-        );
+                rs.getBigDecimal("preco_praticado"));
 
         item.setId(rs.getLong("item_id"));
 
         return item;
+    }
+
+    private void validarItem(ItemPedido item) {
+        if (item == null) {
+            throw new IllegalArgumentException(
+                    "Item do pedido não pode ser nulo.");
+        }
+    }
+
+    private void validarId(Long id, String mensagem) {
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException(mensagem);
+        }
+    }
+
+    private RepositorioException tratarIntegridade(
+            SQLIntegrityConstraintViolationException e) {
+
+        if (e.getErrorCode() == 1062) {
+            return new RepositorioException(
+                    "Esse produto já está no pedido.", e);
+        }
+
+        if (e.getErrorCode() == 1452) {
+            return new RepositorioException(
+                    "O pedido ou produto informado não existe.", e);
+        }
+
+        return new RepositorioException(
+                "O item viola as restrições do banco.", e);
     }
 }

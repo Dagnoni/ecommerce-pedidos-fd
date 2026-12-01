@@ -1,11 +1,6 @@
 package com.ecommerce_pedidos.persistencia;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,92 +18,68 @@ public class ClienteDAO implements RepositorioCliente {
     private static final String ATUALIZAR =
             "UPDATE cliente SET nome = ?, cpf = ?, email = ?, "
             + "telefone = ?, rua = ?, bairro = ?, numero_casa = ?, "
-            + "cidade = ?, estado = ?, pais_nacao = ? "
-            + "WHERE id = ?";
+            + "cidade = ?, estado = ?, pais_nacao = ? WHERE id = ?";
 
     private static final String EXCLUIR =
             "DELETE FROM cliente WHERE id = ?";
 
-    // ---------- SALVAR ----------
+    // SALVAR
 
     @Override
     public Cliente salvar(Cliente cliente) {
-
-        if (cliente == null) {
-            throw new IllegalArgumentException(
-                    "Cliente não pode ser nulo.");
-        }
+        validarCliente(cliente);
 
         if (cliente.getId() == null) {
             return inserir(cliente);
         }
 
         atualizar(cliente);
-
         return cliente;
     }
 
-    // ---------- CREATE ----------
+    // CREATE
 
     public Cliente inserir(Cliente cliente) {
-
-        if (cliente == null) {
-            throw new IllegalArgumentException(
-                    "Cliente não pode ser nulo.");
-        }
+        validarCliente(cliente);
 
         if (cliente.getId() != null) {
-            throw new IllegalArgumentException(
-                    "Cliente já possui um ID.");
+            throw new IllegalArgumentException("Cliente já possui um ID.");
         }
 
         try (Connection c = ConexaoFactory.abrir();
              PreparedStatement ps = c.prepareStatement(
                      INSERIR, Statement.RETURN_GENERATED_KEYS)) {
 
-            ps.setString(1, cliente.getNome());
-            ps.setString(2, cliente.getCpf());
-            ps.setString(3, cliente.getEmail());
-            ps.setString(4, cliente.getTelefone());
-            ps.setString(5, cliente.getRua());
-            ps.setString(6, cliente.getBairro());
-            ps.setObject(7, cliente.getNumeroCasa());
-            ps.setString(8, cliente.getCidade());
-            ps.setString(9, cliente.getEstado());
-            ps.setString(10, cliente.getPaisNacao());
+            preencherDados(ps, cliente);
 
-            int linhas = ps.executeUpdate();
-
-            if (linhas == 0) {
-                throw new RepositorioException(
-                        "Nenhum cliente foi cadastrado.");
+            if (ps.executeUpdate() == 0) {
+                throw new RepositorioException("Nenhum cliente foi cadastrado.");
             }
 
             try (ResultSet rs = ps.getGeneratedKeys()) {
-
-                if (rs.next()) {
-                    cliente.setId(rs.getLong(1));
-                } else {
+                if (!rs.next()) {
                     throw new RepositorioException(
                             "Não foi possível recuperar o ID do cliente.");
                 }
+
+                cliente.setId(rs.getLong(1));
             }
 
             return cliente;
 
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw tratarIntegridade(e);
+
         } catch (SQLException e) {
-            throw new RepositorioException(
-                    "Falha ao cadastrar cliente.", e);
+            throw new RepositorioException("Falha ao cadastrar cliente.", e);
         }
     }
 
-    // ---------- READ ----------
+    // READ
 
     @Override
     public List<Cliente> listarTodos() {
-
         String sql = "SELECT * FROM cliente";
-
         List<Cliente> clientes = new ArrayList<>();
 
         try (Connection c = ConexaoFactory.abrir();
@@ -122,18 +93,13 @@ public class ClienteDAO implements RepositorioCliente {
             return clientes;
 
         } catch (SQLException e) {
-            throw new RepositorioException(
-                    "Falha ao listar clientes.", e);
+            throw new RepositorioException("Falha ao listar clientes.", e);
         }
     }
 
     @Override
     public Optional<Cliente> buscarPorId(Long id) {
-
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "O ID do cliente deve ser válido.");
-        }
+        validarId(id);
 
         String sql = "SELECT * FROM cliente WHERE id = ?";
 
@@ -143,7 +109,6 @@ public class ClienteDAO implements RepositorioCliente {
             ps.setLong(1, id);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 if (rs.next()) {
                     return Optional.of(mapearCliente(rs));
                 }
@@ -152,17 +117,14 @@ public class ClienteDAO implements RepositorioCliente {
             }
 
         } catch (SQLException e) {
-            throw new RepositorioException(
-                    "Falha ao buscar cliente por ID.", e);
+            throw new RepositorioException("Falha ao buscar cliente por ID.", e);
         }
     }
 
     @Override
     public Optional<Cliente> buscarPorEmail(String email) {
-
         if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException(
-                    "O e-mail não pode ser vazio.");
+            throw new IllegalArgumentException("O e-mail não pode ser vazio.");
         }
 
         String sql = "SELECT * FROM cliente WHERE email = ?";
@@ -173,7 +135,6 @@ public class ClienteDAO implements RepositorioCliente {
             ps.setString(1, email.trim());
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 if (rs.next()) {
                     return Optional.of(mapearCliente(rs));
                 }
@@ -187,14 +148,10 @@ public class ClienteDAO implements RepositorioCliente {
         }
     }
 
-    // ---------- UPDATE ----------
+    // UPDATE
 
     public void atualizar(Cliente cliente) {
-
-        if (cliente == null) {
-            throw new IllegalArgumentException(
-                    "Cliente não pode ser nulo.");
-        }
+        validarCliente(cliente);
 
         if (cliente.getId() == null || cliente.getId() <= 0) {
             throw new IllegalArgumentException(
@@ -204,49 +161,34 @@ public class ClienteDAO implements RepositorioCliente {
         try (Connection c = ConexaoFactory.abrir();
              PreparedStatement ps = c.prepareStatement(ATUALIZAR)) {
 
-            ps.setString(1, cliente.getNome());
-            ps.setString(2, cliente.getCpf());
-            ps.setString(3, cliente.getEmail());
-            ps.setString(4, cliente.getTelefone());
-            ps.setString(5, cliente.getRua());
-            ps.setString(6, cliente.getBairro());
-            ps.setObject(7, cliente.getNumeroCasa());
-            ps.setString(8, cliente.getCidade());
-            ps.setString(9, cliente.getEstado());
-            ps.setString(10, cliente.getPaisNacao());
+            preencherDados(ps, cliente);
             ps.setLong(11, cliente.getId());
 
-            int linhas = ps.executeUpdate();
-
-            if (linhas == 0) {
+            if (ps.executeUpdate() == 0) {
                 throw new RepositorioException(
                         "Cliente não encontrado para atualização.");
             }
 
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw tratarIntegridade(e);
+
         } catch (SQLException e) {
-            throw new RepositorioException(
-                    "Falha ao atualizar cliente.", e);
+            throw new RepositorioException("Falha ao atualizar cliente.", e);
         }
     }
 
-    // ---------- DELETE ----------
+    // DELETE
 
     @Override
     public void remover(Long id) {
-
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "O ID do cliente deve ser válido.");
-        }
+        validarId(id);
 
         try (Connection c = ConexaoFactory.abrir();
              PreparedStatement ps = c.prepareStatement(EXCLUIR)) {
 
             ps.setLong(1, id);
 
-            int linhas = ps.executeUpdate();
-
-            if (linhas == 0) {
+            if (ps.executeUpdate() == 0) {
                 throw new RepositorioException(
                         "Cliente não encontrado para exclusão.");
             }
@@ -257,15 +199,28 @@ public class ClienteDAO implements RepositorioCliente {
                     + "e não pode ser excluído.", e);
 
         } catch (SQLException e) {
-            throw new RepositorioException(
-                    "Falha ao excluir cliente.", e);
+            throw new RepositorioException("Falha ao excluir cliente.", e);
         }
     }
 
-    // ---------- MÉTODO AUXILIAR ----------
+    // MÉTODOS AUXILIARES
+
+    private void preencherDados(PreparedStatement ps, Cliente cliente)
+            throws SQLException {
+
+        ps.setString(1, cliente.getNome());
+        ps.setString(2, cliente.getCpf());
+        ps.setString(3, cliente.getEmail());
+        ps.setString(4, cliente.getTelefone());
+        ps.setString(5, cliente.getRua());
+        ps.setString(6, cliente.getBairro());
+        ps.setObject(7, cliente.getNumeroCasa());
+        ps.setString(8, cliente.getCidade());
+        ps.setString(9, cliente.getEstado());
+        ps.setString(10, cliente.getPaisNacao());
+    }
 
     private Cliente mapearCliente(ResultSet rs) throws SQLException {
-
         Cliente cliente = new Cliente(
                 rs.getString("nome"),
                 rs.getString("cpf"),
@@ -279,7 +234,30 @@ public class ClienteDAO implements RepositorioCliente {
                 rs.getString("pais_nacao"));
 
         cliente.setId(rs.getLong("id"));
-
         return cliente;
+    }
+
+    private void validarCliente(Cliente cliente) {
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cliente não pode ser nulo.");
+        }
+    }
+
+    private void validarId(Long id) {
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("O ID do cliente deve ser válido.");
+        }
+    }
+
+    private RepositorioException tratarIntegridade(
+            SQLIntegrityConstraintViolationException e) {
+
+        if (e.getErrorCode() == 1062) {
+            return new RepositorioException(
+                    "Já existe um cliente com esse CPF.", e);
+        }
+
+        return new RepositorioException(
+                "Os dados do cliente violam as restrições do banco.", e);
     }
 }

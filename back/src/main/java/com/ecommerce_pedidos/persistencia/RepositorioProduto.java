@@ -13,6 +13,8 @@ public interface RepositorioProduto {
 
     List<Produto> listarTodos();
 
+    List<Produto> listarAtivos();
+
     List<Produto> buscarPorNome(String nome);
 
     void remover(Long id);

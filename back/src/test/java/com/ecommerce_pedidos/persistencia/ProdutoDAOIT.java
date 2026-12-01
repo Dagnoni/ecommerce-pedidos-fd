@@ -20,220 +20,214 @@ import com.ecommerce_pedidos.excecao.RepositorioException;
 @EnabledIfEnvironmentVariable(named = "TESTAR_MYSQL", matches = "true")
 class ProdutoDAOIT {
 
-    private RepositorioProduto dao;
-    private Produto produto;
-    private Long idCriado;
+        private RepositorioProduto dao;
+        private Produto produto;
+        private Long idCriado;
 
-    @BeforeEach
-    void prepararCenario() {
+        @BeforeEach
+        void prepararCenario() {
 
-        dao = new ProdutoDAO();
-        idCriado = null;
+                dao = new ProdutoDAO();
+                idCriado = null;
 
-        String codigo = "TESTE-" + UUID.randomUUID();
+                String codigo = "TESTE-" + UUID.randomUUID();
 
-        produto = new Produto(
-                codigo,
-                "Teclado de Teste",
-                new BigDecimal("150.00"),
-                20
-        );
+                produto = new Produto(
+                                codigo,
+                                "Teclado de Teste",
+                                new BigDecimal("150.00"),
+                                20);
 
-        produto.setDescricao("Produto utilizado nos testes");
-    }
-
-    @AfterEach
-    void limparCenario() throws SQLException {
-
-        if (idCriado != null) {
-
-            String sql = "DELETE FROM produto WHERE id = ?";
-
-            try (Connection c = ConexaoFactory.abrir();
-                 PreparedStatement ps = c.prepareStatement(sql)) {
-
-                ps.setLong(1, idCriado);
-                ps.executeUpdate();
-            }
+                produto.setDescricao("Produto utilizado nos testes");
         }
-    }
 
-    private void cadastrarProduto() {
+        @AfterEach
+        void limparCenario() throws SQLException {
 
-        dao.salvar(produto);
-        idCriado = produto.getId();
-    }
+                if (idCriado != null) {
 
-    // ---------- CREATE ----------
+                        String sql = "DELETE FROM produto WHERE id = ?";
 
-    @Test
-    @DisplayName("Deve cadastrar produto e gerar ID")
-    void deveCadastrarProduto() {
+                        try (Connection c = ConexaoFactory.abrir();
+                                        PreparedStatement ps = c.prepareStatement(sql)) {
 
-        assertNull(produto.getId());
+                                ps.setLong(1, idCriado);
+                                ps.executeUpdate();
+                        }
+                }
+        }
 
-        cadastrarProduto();
+        private void cadastrarProduto() {
 
-        assertNotNull(produto.getId());
+                dao.salvar(produto);
+                idCriado = produto.getId();
+        }
 
-        Produto encontrado = dao.buscarPorId(idCriado)
-                .orElseThrow();
+        // ---------- CREATE ----------
 
-        assertEquals(produto.getCodigo(), encontrado.getCodigo());
-        assertEquals(produto.getNome(), encontrado.getNome());
-        assertEquals(produto.getPreco(), encontrado.getPreco());
-        assertTrue(encontrado.isAtivo());
-    }
+        @Test
+        @DisplayName("Deve cadastrar produto e gerar ID")
+        void deveCadastrarProduto() {
 
-    // ---------- READ ----------
+                assertNull(produto.getId());
 
-    @Test
-    @DisplayName("Deve buscar produto pelo ID")
-    void deveBuscarProdutoPorId() {
+                cadastrarProduto();
 
-        cadastrarProduto();
+                assertNotNull(produto.getId());
 
-        Produto encontrado = dao.buscarPorId(idCriado)
-                .orElseThrow();
+                Produto encontrado = dao.buscarPorId(idCriado)
+                                .orElseThrow();
 
-        assertEquals(idCriado, encontrado.getId());
-        assertEquals(produto.getCodigo(), encontrado.getCodigo());
-    }
+                assertEquals(produto.getCodigo(), encontrado.getCodigo());
+                assertEquals(produto.getNome(), encontrado.getNome());
+                assertEquals(produto.getPreco(), encontrado.getPreco());
+                assertTrue(encontrado.isAtivo());
+        }
 
-    @Test
-    @DisplayName("Deve buscar produtos pelo nome")
-    void deveBuscarProdutoPorNome() {
+        // ---------- READ ----------
 
-        cadastrarProduto();
+        @Test
+        @DisplayName("Deve buscar produto pelo ID")
+        void deveBuscarProdutoPorId() {
 
-        boolean encontrado = dao.buscarPorNome("Teclado de Teste")
-                .stream()
-                .anyMatch(p -> idCriado.equals(p.getId()));
+                cadastrarProduto();
 
-        assertTrue(encontrado);
-    }
+                Produto encontrado = dao.buscarPorId(idCriado)
+                                .orElseThrow();
 
-    @Test
-    @DisplayName("Deve listar produtos cadastrados")
-    void deveListarProdutos() {
+                assertEquals(idCriado, encontrado.getId());
+                assertEquals(produto.getCodigo(), encontrado.getCodigo());
+        }
 
-        cadastrarProduto();
+        @Test
+        @DisplayName("Deve buscar produtos pelo nome")
+        void deveBuscarProdutoPorNome() {
 
-        boolean encontrado = dao.listarTodos()
-                .stream()
-                .anyMatch(p -> idCriado.equals(p.getId()));
+                cadastrarProduto();
 
-        assertTrue(encontrado);
-    }
+                boolean encontrado = dao.buscarPorNome("Teclado de Teste")
+                                .stream()
+                                .anyMatch(p -> idCriado.equals(p.getId()));
 
-    // ---------- UPDATE ----------
+                assertTrue(encontrado);
+        }
 
-    @Test
-    @DisplayName("Deve atualizar produto existente")
-    void deveAtualizarProduto() {
+        @Test
+        @DisplayName("Deve listar produtos cadastrados")
+        void deveListarProdutos() {
 
-        cadastrarProduto();
+                cadastrarProduto();
 
-        produto.setNome("Teclado Atualizado");
-        produto.setPreco(new BigDecimal("189.90"));
-        produto.setQuantidadeEmEstoque(30);
+                boolean encontrado = dao.listarTodos()
+                                .stream()
+                                .anyMatch(p -> idCriado.equals(p.getId()));
 
-        dao.salvar(produto);
+                assertTrue(encontrado);
+        }
 
-        Produto atualizado = dao.buscarPorId(idCriado)
-                .orElseThrow();
+        // ---------- UPDATE ----------
 
-        assertAll(
-                () -> assertEquals(idCriado, atualizado.getId()),
-                () -> assertEquals(
-                        "Teclado Atualizado", atualizado.getNome()),
-                () -> assertEquals(
-                        new BigDecimal("189.90"), atualizado.getPreco()),
-                () -> assertEquals(
-                        30, atualizado.getQuantidadeEmEstoque())
-        );
-    }
+        @Test
+        @DisplayName("Deve atualizar produto existente")
+        void deveAtualizarProduto() {
 
-    // ---------- SOFT DELETE ----------
+                cadastrarProduto();
 
-    @Test
-    @DisplayName("Deve inativar produto")
-    void deveInativarProduto() {
+                produto.setNome("Teclado Atualizado");
+                produto.setPreco(new BigDecimal("189.90"));
+                produto.setQuantidadeEmEstoque(30);
 
-        cadastrarProduto();
+                dao.salvar(produto);
 
-        dao.inativar(idCriado);
+                Produto atualizado = dao.buscarPorId(idCriado)
+                                .orElseThrow();
 
-        Produto encontrado = dao.buscarPorId(idCriado)
-                .orElseThrow();
+                assertAll(
+                                () -> assertEquals(idCriado, atualizado.getId()),
+                                () -> assertEquals(
+                                                "Teclado Atualizado", atualizado.getNome()),
+                                () -> assertEquals(
+                                                new BigDecimal("189.90"), atualizado.getPreco()),
+                                () -> assertEquals(
+                                                30, atualizado.getQuantidadeEmEstoque()));
+        }
 
-        assertFalse(encontrado.isAtivo());
-    }
+        // ---------- SOFT DELETE ----------
 
-    @Test
-    @DisplayName("Deve reativar produto")
-    void deveReativarProduto() {
+        @Test
+        @DisplayName("Deve inativar produto")
+        void deveInativarProduto() {
 
-        cadastrarProduto();
+                cadastrarProduto();
 
-        dao.inativar(idCriado);
-        dao.reativar(idCriado);
+                dao.inativar(idCriado);
 
-        Produto encontrado = dao.buscarPorId(idCriado)
-                .orElseThrow();
+                Produto encontrado = dao.buscarPorId(idCriado)
+                                .orElseThrow();
 
-        assertTrue(encontrado.isAtivo());
-    }
+                assertFalse(encontrado.isAtivo());
+        }
 
-    @Test
-    @DisplayName("Deve realizar exclusão lógica do produto")
-    void deveRemoverProduto() {
+        @Test
+        @DisplayName("Deve reativar produto")
+        void deveReativarProduto() {
 
-        cadastrarProduto();
+                cadastrarProduto();
 
-        dao.remover(idCriado);
+                dao.inativar(idCriado);
+                dao.reativar(idCriado);
 
-        assertTrue(dao.buscarPorId(idCriado).isPresent());
+                Produto encontrado = dao.buscarPorId(idCriado)
+                                .orElseThrow();
 
-        Produto encontrado = dao.buscarPorId(idCriado)
-                .orElseThrow();
+                assertTrue(encontrado.isAtivo());
+        }
 
-        assertFalse(encontrado.isAtivo());
-    }
+        @Test
+        @DisplayName("Deve realizar exclusão lógica do produto")
+        void deveRemoverProduto() {
 
-    // ---------- EXCEÇÕES ----------
+                cadastrarProduto();
 
-    @Test
-    @DisplayName("Deve recusar código duplicado")
-    void deveRecusarCodigoDuplicado() {
+                dao.remover(idCriado);
 
-        cadastrarProduto();
+                assertTrue(dao.buscarPorId(idCriado).isPresent());
 
-        Produto duplicado = new Produto(
-                produto.getCodigo(),
-                "Outro Produto",
-                new BigDecimal("100.00"),
-                10
-        );
+                assertFalse(dao.buscarPorId(idCriado)
+                                .orElseThrow().isAtivo());
 
-        assertThrows(
-                RepositorioException.class,
-                () -> dao.salvar(duplicado)
-        );
-    }
+                assertFalse(dao.listarAtivos().stream()
+                                .anyMatch(p -> idCriado.equals(p.getId())));
+        }
+        // ---------- EXCEÇÕES ----------
 
-    @Test
-    @DisplayName("Deve recusar ID inválido")
-    void deveRecusarIdInvalido() {
+        @Test
+        @DisplayName("Deve recusar código duplicado")
+        void deveRecusarCodigoDuplicado() {
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> dao.buscarPorId(null)
-        );
+                cadastrarProduto();
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> dao.inativar(0L)
-        );
-    }
+                Produto duplicado = new Produto(
+                                produto.getCodigo(),
+                                "Outro Produto",
+                                new BigDecimal("100.00"),
+                                10);
+
+                assertThrows(
+                                RepositorioException.class,
+                                () -> dao.salvar(duplicado));
+        }
+
+        @Test
+        @DisplayName("Deve recusar ID inválido")
+        void deveRecusarIdInvalido() {
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> dao.buscarPorId(null));
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> dao.inativar(0L));
+        }
 }
