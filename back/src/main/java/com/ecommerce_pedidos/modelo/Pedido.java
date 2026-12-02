@@ -1,31 +1,117 @@
 package com.ecommerce_pedidos.modelo;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.ecommerce_pedidos.utils.PedidosUtils;
 import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
 import com.ecommerce_pedidos.modelo.pagamento.ProcessadorPagamento;
 
 public class Pedido {
 
+    private Long id;
+
     private final String numero;
-    private final Cliente cliente; // associação 1 para 1, obrigatória
-    private final List<ItemPedido> itens = new ArrayList<>(); // composição 1 para 1..*
+    private final LocalDate data;
+    private final Cliente cliente;
+    private final List<ItemPedido> itens = new ArrayList<>();
+
     private SituacaoDoPedido situacao = SituacaoDoPedido.ABERTO;
+    private ProcessadorPagamento formaPagamento;
+    private String descricaoPagamento;
     private String comprovante;
 
+    // ---------- CONSTRUTORES ----------
+
     public Pedido(String numero, Cliente cliente) {
-        if (cliente == null) {
-            throw new IllegalArgumentException("Pedido exige um cliente");
-        }
-        this.numero = numero;
-        this.cliente = cliente;
+        this(numero, cliente, LocalDate.now());
     }
+
+    public Pedido(Cliente cliente) {
+        this(PedidosUtils.gerarNumeroDoPedido(), cliente);
+    }
+
+    private Pedido(String numero, Cliente cliente, LocalDate data) {
+
+        if (cliente == null) {
+            throw new IllegalArgumentException(
+                    "Pedido exige um cliente");
+        }
+
+        if (numero == null || numero.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Número do pedido é obrigatório");
+        }
+
+        if (data == null) {
+            throw new IllegalArgumentException(
+                    "Data do pedido é obrigatória");
+        }
+
+        this.numero = numero.trim();
+        this.cliente = cliente;
+        this.data = data;
+    }
+
+    // ---------- RECONSTRUÇÃO DO BANCO ----------
+
+    public static Pedido reconstruir(
+            Long id,
+            String numero,
+            Cliente cliente,
+            LocalDate data,
+            SituacaoDoPedido situacao,
+            String descricaoPagamento,
+            String comprovante,
+            List<ItemPedido> itens) {
+
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException(
+                    "O ID do pedido deve ser válido.");
+        }
+
+        if (situacao == null) {
+            throw new IllegalArgumentException(
+                    "A situação do pedido é obrigatória.");
+        }
+
+        if (itens == null || itens.contains(null)) {
+            throw new IllegalArgumentException(
+                    "A lista de itens deve ser válida.");
+        }
+
+        Pedido pedido = new Pedido(numero, cliente, data);
+
+        pedido.id = id;
+        pedido.situacao = situacao;
+        pedido.descricaoPagamento = descricaoPagamento;
+        pedido.comprovante = comprovante;
+        pedido.itens.addAll(itens);
+
+        return pedido;
+    }
+
+    // ---------- IDENTIFICADOR ----------
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    // ---------- GETTERS ----------
 
     public String getNumero() {
         return numero;
+    }
+
+    public LocalDate getData() {
+        return data;
     }
 
     public Cliente getCliente() {
@@ -36,95 +122,161 @@ public class Pedido {
         return situacao;
     }
 
+    public ProcessadorPagamento getFormaPagamento() {
+        return formaPagamento;
+    }
+
+    public String getDescricaoPagamento() {
+        return descricaoPagamento;
+    }
+
     public String getComprovante() {
         return comprovante;
-    }
-
-    /**
-     * Versão completa: valida estoque, decide quando o item nasce e
-     * recusa duplicar o mesmo produto no pedido (decisão da equipe —
-     * registrar no README: aqui optamos por recusar, não somar quantidades).
-     */
-    public void adicionarItem(Produto produto, int quantidade) {
-        if (produto == null) {
-            throw new IllegalArgumentException("Produto é obrigatório");
-        }
-        if (!produto.temEstoqueDisponivel(quantidade)) {
-            throw new IllegalStateException("Estoque insuficiente: " + produto.getNome());
-        }
-        for (ItemPedido item : itens) {
-            if (item.getProduto() == produto) {
-                throw new IllegalStateException(
-                    "Produto já está no pedido: " + produto.getNome() + ". Ajuste a quantidade em vez de adicionar de novo.");
-            }
-        }
-        itens.add(new ItemPedido(produto, quantidade, produto.getPreco()));
-    }
-
-    /**
-     * Sobrecarga (Aula 08): versão de conveniência para quantidade 1.
-     * Delega à versão completa — nunca duplica a regra.
-     */
-    public void adicionarItem(Produto produto) {
-        adicionarItem(produto, 1);
     }
 
     public List<ItemPedido> getItens() {
         return Collections.unmodifiableList(itens);
     }
 
+    // ---------- ADICIONAR ITEM ----------
+
+    public void adicionarItem(Produto produto, int quantidade)
+            throws EstoqueInsuficienteException {
+
+        if (situacao != SituacaoDoPedido.ABERTO) {
+            throw new IllegalStateException(
+                    "Não é possível alterar um pedido que não está aberto");
+        }
+
+        if (produto == null) {
+            throw new IllegalArgumentException(
+                    "Produto é obrigatório");
+        }
+
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException(
+                    "A quantidade deve ser maior que zero");
+        }
+
+        if (!produto.isAtivo()) {
+            throw new IllegalStateException(
+                    "Produto inativo: " + produto.getNome());
+        }
+
+        if (!produto.temEstoqueDisponivel(quantidade)) {
+            throw new EstoqueInsuficienteException(
+                    produto, quantidade);
+        }
+
+        for (ItemPedido item : itens) {
+
+            if (item.getProduto().getCodigo()
+                    .equals(produto.getCodigo())) {
+
+                throw new IllegalStateException(
+                        "Produto já está no pedido: "
+                        + produto.getNome());
+            }
+        }
+
+        itens.add(
+                new ItemPedido(
+                        produto,
+                        quantidade,
+                        produto.getPreco())
+        );
+    }
+
+    public void adicionarItem(Produto produto)
+            throws EstoqueInsuficienteException {
+
+        adicionarItem(produto, 1);
+    }
+
+    // ---------- VALOR TOTAL ----------
+
     public BigDecimal calcularValorTotal() {
+
         BigDecimal total = BigDecimal.ZERO;
+
         for (ItemPedido item : itens) {
             total = total.add(item.calcularSubtotal());
         }
+
         return total;
     }
 
-    /**
-     * O Pedido conhece só o contrato ProcessadorPagamento — nenhuma classe
-     * concreta é citada aqui. Zero if de tipo: quem decide como processar
-     * é o próprio processador escolhido pelo chamador.
-     */
-    public boolean pagar(ProcessadorPagamento processador) {
+    // ---------- PAGAMENTO ----------
+
+    public boolean pagar(ProcessadorPagamento processador)
+            throws EstoqueInsuficienteException {
+
         if (processador == null) {
-            throw new IllegalArgumentException("Forma de pagamento é obrigatória");
+            throw new IllegalArgumentException(
+                    "Forma de pagamento é obrigatória");
         }
+
         if (itens.isEmpty()) {
-            throw new IllegalStateException("Pedido sem itens não pode ser pago");
+            throw new IllegalStateException(
+                    "Pedido sem itens não pode ser pago");
         }
-        if (situacao == SituacaoDoPedido.PAGO) {
-            // Decisão da equipe (registrar no README): pedido já pago recusa nova cobrança.
-            throw new IllegalStateException("Pedido já está pago");
+
+        if (situacao != SituacaoDoPedido.ABERTO) {
+            throw new IllegalStateException(
+                    "Somente pedidos abertos podem ser pagos");
         }
-        // Regra descoberta pelo teste de integração (Aula 11): adicionar o item NÃO
-        // reserva estoque; ele só baixa quando o pagamento é aprovado. Por isso,
-        // antes de cobrar, confere se o estoque ainda existe — senão o cliente
-        // seria cobrado por algo que já não há para entregar.
+
         for (ItemPedido item : itens) {
-            if (!item.getProduto().temEstoqueDisponivel(item.getQuantidade())) {
-                throw new IllegalStateException("Estoque insuficiente: " + item.getProduto().getNome());
+
+            if (!item.getProduto().isAtivo()) {
+                throw new IllegalStateException(
+                        "Produto inativo: "
+                        + item.getProduto().getNome());
+            }
+
+            if (!item.getProduto()
+                    .temEstoqueDisponivel(item.getQuantidade())) {
+
+                throw new EstoqueInsuficienteException(
+                        item.getProduto(),
+                        item.getQuantidade());
             }
         }
-        boolean aprovado = processador.processar(calcularValorTotal());
+
+        boolean aprovado =
+                processador.processar(calcularValorTotal());
+
         if (aprovado) {
+
             for (ItemPedido item : itens) {
-                try {
-                    item.getProduto().baixarEstoque(item.getQuantidade());
-                } catch (EstoqueInsuficienteException e) {
-                    // o estoque foi conferido antes de cobrar; se chegou aqui, o estado ficou inconsistente
-                    throw new IllegalStateException("Estoque insuficiente: " + item.getProduto().getNome(), e);
-                }
+
+                item.getProduto().baixarEstoque(
+                        item.getQuantidade());
             }
+
             this.situacao = SituacaoDoPedido.PAGO;
+            this.formaPagamento = processador;
+            this.descricaoPagamento = processador.getDescricao();
             this.comprovante = processador.getComprovante();
         }
+
         return aprovado;
     }
 
+    // ---------- TOSTRING ----------
+
     @Override
     public String toString() {
-        return String.format("Pedido %s - %s - %d item(ns) - Total: R$ %s - %s",
-            numero, cliente.getNome(), itens.size(), calcularValorTotal().toPlainString(), situacao);
+
+        return String.format(
+                "Pedido %s - Cliente: %s - Data: %s - "
+                + "%d item(ns) - Total: R$ %s - Situação: %s",
+                numero,
+                cliente.getNome(),
+                data,
+                itens.size(),
+                calcularValorTotal().toPlainString(),
+                situacao
+        );
     }
 }

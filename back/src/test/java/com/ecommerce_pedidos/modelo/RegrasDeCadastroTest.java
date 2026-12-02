@@ -135,7 +135,8 @@ class RegrasDeCadastroTest {
 
     @Test
     @DisplayName("Pedido: toString resume número, cliente, itens, total e situação")
-    void pedidoDeveResumirEmTexto() {
+    void pedidoDeveResumirEmTexto()
+        throws EstoqueInsuficienteException {
         Pedido pedido = new Pedido("PED-9", umCliente());
         pedido.adicionarItem(new Produto("P-5", "Cabo", new BigDecimal("10.00"), 10), 2);
 
@@ -153,7 +154,8 @@ class RegrasDeCadastroTest {
 
     @Test
     @DisplayName("Preço praticado fica congelado: mudar o preço do catálogo não muda o pedido")
-    void precoPraticadoDeveFicarCongelado() {
+    void precoPraticadoDeveFicarCongelado()
+        throws EstoqueInsuficienteException {
         Produto cabo = new Produto("P-6", "Cabo", new BigDecimal("10.00"), 10);
         Pedido pedido = new Pedido("PED-10", umCliente());
         pedido.adicionarItem(cabo, 2);

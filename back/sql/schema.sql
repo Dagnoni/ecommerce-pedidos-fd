@@ -1,0 +1,65 @@
+USE ecommerce;
+
+CREATE TABLE IF NOT EXISTS cliente (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(150) NOT NULL,
+    cpf CHAR(11) NOT NULL UNIQUE,
+    email VARCHAR(150) NOT NULL,
+    telefone VARCHAR(20),
+    rua VARCHAR(150),
+    bairro VARCHAR(100),
+    numero_casa INT,
+    cidade VARCHAR(100),
+    estado VARCHAR(50),
+    pais_nacao VARCHAR(100)
+);
+
+CREATE TABLE IF NOT EXISTS produto (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(50) NOT NULL UNIQUE,
+    nome VARCHAR(150) NOT NULL,
+    descricao TEXT,
+    preco DECIMAL(12,2) NOT NULL,
+    quantidade_em_estoque INT NOT NULL,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+
+    CHECK (preco >= 0),
+    CHECK (quantidade_em_estoque >= 0)
+);
+CREATE TABLE IF NOT EXISTS pedido (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    numero VARCHAR(50) NOT NULL UNIQUE,
+    data DATE NOT NULL,
+    cliente_id BIGINT NOT NULL,
+    situacao VARCHAR(30) NOT NULL,
+    descricao_pagamento VARCHAR(150),
+    comprovante TEXT,
+
+    CONSTRAINT fk_pedido_cliente
+        FOREIGN KEY (cliente_id)
+        REFERENCES cliente(id)
+        ON DELETE RESTRICT
+);
+CREATE TABLE IF NOT EXISTS item_pedido (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id BIGINT NOT NULL,
+    produto_id BIGINT NOT NULL,
+    quantidade INT NOT NULL,
+    preco_praticado DECIMAL(12,2) NOT NULL,
+
+    CHECK (quantidade > 0),
+    CHECK (preco_praticado >= 0),
+
+    CONSTRAINT uk_pedido_produto
+        UNIQUE (pedido_id, produto_id),
+
+    CONSTRAINT fk_item_pedido
+        FOREIGN KEY (pedido_id)
+        REFERENCES pedido(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_item_produto
+        FOREIGN KEY (produto_id)
+        REFERENCES produto(id)
+        ON DELETE RESTRICT
+);
