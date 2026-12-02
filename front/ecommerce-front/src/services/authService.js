@@ -41,3 +41,4 @@ export async function cadastrar(dados) {
   }
   return api("/clientes", { method: "POST", body: JSON.stringify(dados) });
 }
+//return api

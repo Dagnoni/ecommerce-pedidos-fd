@@ -40,3 +40,15 @@
   background: var(--cor-primaria);
   color: #fff;
 }
+.saudacao {
+  align-self: center;
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+
+/* o "Sair" é um <button>: tira o visual padrão e usa o do .link */
+.botaoSair {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
