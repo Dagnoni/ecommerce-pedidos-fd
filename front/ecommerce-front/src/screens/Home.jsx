@@ -8,13 +8,15 @@ import "./Home.css";
 
 export default function Home() {
   const [destaques, setDestaques] = useState([]);
+  const [erro, setErro] = useState("");
   const [categorias, setCategorias] = useState([]);
 
   useEffect(() => {
-    listarProdutos().then((lista) => {
+    listarProdutos().then((todos) => {
+      const lista = todos.filter((p) => p.ativo !== false);
       setDestaques(lista.slice(0, 3));                       // 3 primeiros
       setCategorias([...new Set(lista.map((p) => p.categoria))]);
-    });
+    }).catch((e) => setErro(e.message || "Não foi possível carregar os produtos."));
   }, []);
 
   const primeiroProduto = destaques[0];
@@ -52,6 +54,7 @@ export default function Home() {
 
       <section className="home__destaques">
         <h2>Explore o catálogo</h2>
+        {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
         <p>Comece alguns dos produtos disponíveis na loja.</p>
 
         <div className="home__grade">

@@ -10,27 +10,31 @@ import "./Produto.css";
 export default function Produto() {
   const { id } = useParams();            // o :id da rota
   const navigate = useNavigate();
-  const { adicionar } = useCarrinho();
+  const { adicionar, disponivel } = useCarrinho();
 
   const [produto, setProduto] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
   const [cor, setCor] = useState("");
   const [armazenamento, setArmazenamento] = useState("");
   const [secaoAberta, setSecaoAberta] = useState("detalhes");
 
   useEffect(() => {
     setCarregando(true);
+    setErro("");
     buscarProduto(id)
       .then((dados) => {
         setProduto(dados ?? null);
         setCor(dados?.cores?.[0] ?? "");                   // começa na 1ª opção
         setArmazenamento(dados?.armazenamentos?.[0] ?? "");
       })
-      .catch(() => setProduto(null))
+      .catch((e) => { setProduto(null); setErro(e.message || "Não foi possível carregar o produto."); })
       .finally(() => setCarregando(false));
   }, [id]);
 
   if (carregando) return <p>Carregando...</p>;
+
+  if (erro) return <p className="mensagem-erro" role="alert">{erro}</p>;
 
   if (!produto) {
     return (
@@ -41,7 +45,7 @@ export default function Produto() {
   }
 
   function aoAdicionar() {
-    adicionar(produto, { cor, armazenamento });
+    if (!adicionar(produto, { cor, armazenamento })) return;
     navigate(ROTAS.carrinho);              // se não quiser ir ao carrinho, apague esta linha
   }
 
@@ -49,7 +53,7 @@ export default function Produto() {
   const secoes = [
     { id: "detalhes", titulo: "Detalhes do produto", texto: produto.descricao },
     { id: "especificacoes", titulo: "Especificações técnicas", texto: produto.especificacoes ?? "Em breve." },
-    { id: "entrega", titulo: "Entrega e suporte", texto: "Frete calculado no carrinho. Garantia de 12 meses." },
+    { id: "entrega", titulo: "Entrega e suporte", texto: "Consulte as condições de entrega e garantia da loja." },
   ];
 
   return (
@@ -92,7 +96,7 @@ export default function Produto() {
           )}
         </div>
 
-        <Button onClick={aoAdicionar}>Adicionar ao carrinho</Button>
+        <Button onClick={aoAdicionar} disabled={!disponivel(produto)}>{disponivel(produto) ? "Adicionar ao carrinho" : "Estoque indisponível"}</Button>
 
         <div className="produto__secoes">
           {secoes.map((secao) => (

@@ -1,4 +1,5 @@
 import { useCarrinho } from "../../context/CarrinhoContext";
+import { USAR_MOCK } from "../../services/config";
 import { formatarPreco } from "../../utils/formatarPreco";
 import "./ResumoPedido.css";
 
@@ -16,10 +17,10 @@ export default function ResumoPedido({ children }) {
       </div>
       <div className="resumo__linha">
         <span>Frete</span>
-        <span>{formatarPreco(frete)}</span>
+        <span>{USAR_MOCK ? formatarPreco(frete) : "Não calculado"}</span>
       </div>
       <div className="resumo__linha resumo__linha--total">
-        <span>Total</span>
+        <span>{USAR_MOCK ? "Total" : "Total estimado (sem frete)"}</span>
         <span>{formatarPreco(total)}</span>
       </div>
 

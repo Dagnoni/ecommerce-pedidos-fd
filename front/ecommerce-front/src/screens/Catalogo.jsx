@@ -7,13 +7,17 @@ import "./Catalogo.css";
 
 export default function Catalogo() {
   const [produtos, setProdutos] = useState([]);
+  const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(true);
   const [ordem, setOrdem] = useState("padrao");
   const [precoLimite, setPrecoLimite] = useState(null);
   const [params, setParams] = useSearchParams();
   const categoriaAtiva = params.get("categoria");
 
   useEffect(() => {
-    listarProdutos().then(setProdutos);
+    listarProdutos().then((lista) => setProdutos(lista.filter((p) => p.ativo !== false)))
+      .catch((e) => setErro(e.message || "Não foi possível carregar os produtos."))
+      .finally(() => setCarregando(false));
   }, []);
 
   // tudo abaixo é calculado a partir da lista: produto novo = tudo se ajusta
@@ -67,7 +71,8 @@ export default function Catalogo() {
         <div className="catalogo__topo">
           <div>
             <h1>Catálogo</h1>
-            <p>{lista.length} produtos disponíveis</p>
+            <p>{carregando ? "Carregando produtos..." : `${lista.length} produtos disponíveis`}</p>
+            {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
           </div>
 
           <select value={ordem} onChange={(e) => setOrdem(e.target.value)}>

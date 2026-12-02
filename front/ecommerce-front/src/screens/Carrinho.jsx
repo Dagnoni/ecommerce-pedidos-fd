@@ -6,7 +6,7 @@ import ResumoPedido from "../components/ResumoPedido/ResumoPedido";
 import "./Carrinho.css";
 
 export default function Carrinho() {
-  const { itens, alterarQuantidade, remover } = useCarrinho();
+  const { itens, alterarQuantidade, remover, disponivel } = useCarrinho();
 
   // carrinho vazio: mostra um aviso e um link para o catálogo
   if (itens.length === 0) {
@@ -50,6 +50,7 @@ export default function Carrinho() {
               <span>{item.quantidade}</span>
               <button
                 aria-label="Aumentar quantidade"
+                disabled={!disponivel(item.produto)}
                 onClick={() => alterarQuantidade(item.chave, item.quantidade + 1)}
               >
                 +

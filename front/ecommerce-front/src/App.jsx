@@ -8,6 +8,11 @@ import Carrinho from "./screens/Carrinho";
 import Cadastro from "./screens/Cadastro";
 import Login from "./screens/Login";
 import Pagamento from "./screens/Pagamento";
+import Confirmacao from "./screens/Confirmacao";
+import Admin from "./screens/Admin";
+import RotaAdmin from "./components/RotaAdmin/RotaAdmin";
+
+
 
 export default function App() {
   return (
@@ -19,8 +24,10 @@ export default function App() {
         <Route path={ROTAS.carrinho} element={<Carrinho />} />
         <Route path={ROTAS.cadastro} element={<Cadastro />} />
         <Route path={ROTAS.login} element={<Login />} />
-        <Route path={ROTAS.admin} element={<Login />} /> {/* provisório */}
+        <Route path={ROTAS.admin} element={<RotaAdmin><Admin /></RotaAdmin>} />
         <Route path={ROTAS.pagamento} element={<Pagamento />} />
+        <Route path={ROTAS.confirmacao} element={<Confirmacao />} />
+
       </Route>
     </Routes>
   );
