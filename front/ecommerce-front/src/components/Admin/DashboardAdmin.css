@@ -1,0 +1,127 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard__vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dashboard__indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.indicador__titulo {
+  font-size: 12px;
+  color: var(--cor-texto-suave);
+}
+
+.indicador__valor {
+  font-size: 20px;
+}
+
+.indicador__detalhe {
+  font-size: 11px;
+  color: var(--cor-texto-suave);
+}
+
+.dashboard__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0; /* deixa o gráfico rolar em vez de esticar a grade */
+}
+
+.dashboard__bloco h2 {
+  font-size: 16px;
+}
+
+.dashboard__titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* botões lado a lado para trocar a métrica / agrupamento */
+.alternador {
+  display: flex;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.alternador button {
+  padding: 6px 12px;
+  border: 0;
+  background: var(--cor-superficie);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.alternador button.ativo {
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.dashboard__leitura {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.dashboard__aviso {
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--cor-destaque);
+  font-size: 13px;
+}
+
+.dashboard__duas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dashboard__tres {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.dashboard__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.dashboard__lista li span:first-child {
+  margin-right: 8px;
+}
+
+@media (max-width: 900px) {
+  .dashboard__duas,
+  .dashboard__tres {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,43 @@
+.grafico {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* no celular o gráfico rola para o lado em vez de ficar minúsculo */
+.grafico__rolagem {
+  overflow-x: auto;
+}
+
+.grafico svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
+
+.grafico text {
+  font-size: 11px;
+  fill: var(--cor-texto-suave);
+}
+
+.grafico__grade {
+  stroke: var(--cor-borda);
+  stroke-width: 1;
+}
+
+.grafico__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--cor-texto-suave);
+}
+
+.grafico__legenda i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
