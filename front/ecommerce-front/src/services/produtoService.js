@@ -1,5 +1,4 @@
 import { api } from "./api";
-import { produtos } from "../data/produtos";
 import { USAR_MOCK } from "./config";
 import { produtos as produtosIniciais } from "../data/produtos";
 import { lerLocal, salvarLocal } from "../utils/armazenamento";
