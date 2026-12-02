@@ -96,3 +96,80 @@ h1, h2, h3, p {
   font-size: 14px;
   background: var(--cor-superficie);
 }
+/* ========== 6. MENSAGENS DE ERRO DOS FORMULÁRIOS ========== */
+.campo__erro {
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.campo input.campo--invalido {
+  border-color: #b91c1c;
+}
+
+.mensagem-erro {
+  padding: 10px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 13px;
+}
+
+/* ========== 7. PAINEL ADMIN: tabelas, selos e mensagens ========== */
+.mensagem-ok {
+  padding: 10px;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 13px;
+}
+
+.tabela-rolagem {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tabela th,
+.tabela td {
+  padding: 8px;
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabela th {
+  font-size: 12px;
+  color: var(--cor-texto-suave);
+}
+
+.tabela__suave {
+  font-size: 12px;
+  color: var(--cor-texto-suave);
+}
+
+.selo {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cor-destaque);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.selo--alerta {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.botao-link-perigo {
+  border: 0;
+  background: none;
+  color: #b91c1c;
+  font-size: 12px;
+  cursor: pointer;
+}
