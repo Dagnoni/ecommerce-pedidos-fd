@@ -1,20 +1,15 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { listarProdutos } from "../services/produtoService";
+import { useState } from "react";
+import { useLoaderData, useSearchParams } from "react-router-dom";
 import { formatarPreco } from "../utils/formatarPreco";
 import ProdutoCard from "../components/ProdutoCard/ProdutoCard";
 import "./Catalogo.css";
 
 export default function Catalogo() {
-  const [produtos, setProdutos] = useState([]);
+  const produtos = useLoaderData();
   const [ordem, setOrdem] = useState("padrao");
   const [precoLimite, setPrecoLimite] = useState(null);
   const [params, setParams] = useSearchParams();
   const categoriaAtiva = params.get("categoria");
-
-  useEffect(() => {
-    listarProdutos().then(setProdutos);
-  }, []);
 
   // tudo abaixo é calculado a partir da lista: produto novo = tudo se ajusta
   const categorias = [...new Set(produtos.map((p) => p.categoria))];

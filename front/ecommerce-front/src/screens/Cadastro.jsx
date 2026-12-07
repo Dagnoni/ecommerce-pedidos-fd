@@ -55,8 +55,8 @@ export default function Cadastro() {
         senha: form.senha,
       });
       navigate(ROTAS.login);
-    } catch {
-      setErroGeral("Não foi possível concluir o cadastro. Tente novamente.");
+    } catch (erro) {
+      setErroGeral(erro.message || "Não foi possível concluir o cadastro. Tente novamente.");
     } finally {
       setEnviando(false);
     }

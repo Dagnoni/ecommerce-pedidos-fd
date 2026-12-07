@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { ROTAS } from "../../routes/paths";
+import { useAuth } from "../../context/authStore";
 import styles from "./Header.module.css";
 
 const menuPrincipal = [
@@ -9,10 +10,9 @@ const menuPrincipal = [
   { texto: "Pagamento", rota: ROTAS.pagamento },
 ];
 
-const menuConta = [
+const menuVisitante = [
   { texto: "Cadastro", rota: ROTAS.cadastro },
   { texto: "Entrar", rota: ROTAS.login },
-  { texto: "Acesso admin", rota: ROTAS.admin },
 ];
 
 function classeDoLink({ isActive }) {
@@ -20,6 +20,12 @@ function classeDoLink({ isActive }) {
 }
 
 export default function Header() {
+  const { usuario, sair } = useAuth();
+  const ehAdmin = String(usuario?.perfil).toUpperCase() === "ADMIN";
+  const menuConta = usuario
+    ? ehAdmin ? [{ texto: "Acesso admin", rota: ROTAS.admin }] : []
+    : menuVisitante;
+
   return (
     <header className={styles.header}>
       <NavLink to={ROTAS.home} className={styles.logo}>EletroShop</NavLink>
@@ -38,6 +44,11 @@ export default function Header() {
             {item.texto}
           </NavLink>
         ))}
+        {usuario && (
+          <button type="button" className={styles.link} onClick={sair}>
+            Sair
+          </button>
+        )}
       </nav>
     </header>
   );
