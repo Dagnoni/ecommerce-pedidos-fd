@@ -3,7 +3,8 @@ import { useState } from "react";
 import { ROTAS } from "../routes/paths";
 import { Link, useNavigate } from "react-router-dom";
 import { useCarrinho } from "../context/CarrinhoContext";
-import { criarPedido } from "../services/pedidoservice";
+import { criarPedido, montarPedido } from "../services/pedidoservice";
+import { useAuth } from "../context/authStore";
 import Campo from "../components/Campo/Campo";
 import Button from "../components/Button/Button";
 import ResumoPedido from "../components/ResumoPedido/ResumoPedido";
@@ -28,6 +29,7 @@ const formInicial = {
 export default function Pagamento() {
   const navigate = useNavigate();
   const { itens, total, limpar } = useCarrinho();
+  const { usuario } = useAuth();
 
   const [forma, setForma] = useState("cartao");
   const [form, setForm] = useState(formInicial);
@@ -66,26 +68,24 @@ export default function Pagamento() {
     setEnviando(true);
     setErroGeral("");
 
+    // o login precisa devolver o id do cliente (veja o contrato em services/pedidoservice.js)
+    const clienteId = usuario?.id;
+    if (!clienteId) {
+      setErroGeral("Não foi possível identificar o cliente. Entre na sua conta novamente.");
+      setEnviando(false);
+      return;
+    }
+
     try {
-      // ajuste este objeto ao que o seu backend espera em /pedidos
-      // (dados do cartão NÃO são enviados: em um sistema real isso fica com o gateway de pagamento)
-      const resposta = await criarPedido({
-        itens: itens.map((i) => ({
-          produtoId: i.produto.id,
-          quantidade: i.quantidade,
-          cor: i.cor,
-          armazenamento: i.armazenamento,
-        })),
-        endereco: { cep: form.cep, endereco: form.endereco, cidade: form.cidade },
-        formaPagamento: forma,
-        total,
-      });
+      // dados do cartão NÃO são enviados: em um sistema real isso fica com o gateway de pagamento
+      const resposta = await criarPedido(montarPedido({ clienteId, itens, forma }));
 
       // guarda uma cópia do pedido para a tela de confirmação, porque o carrinho vai ser esvaziado
+      // (endereço e cor/armazenamento aparecem só na confirmação; o back não guarda)
       const pedidoConfirmado = {
-        id: resposta?.id,
+        id: resposta?.numero ?? resposta?.id,
         itens,
-        total,
+        total: resposta?.total ?? total, // o total oficial é o calculado pelo back
         formaPagamento: forma,
         endereco: { cep: form.cep, endereco: form.endereco, cidade: form.cidade },
       };
