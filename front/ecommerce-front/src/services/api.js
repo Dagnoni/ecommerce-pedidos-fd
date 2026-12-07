@@ -45,7 +45,7 @@ export async function api(rota, opcoes = {}) {
 
   if (!resposta.ok) {
     // sessão vencida (ou o back reiniciou): sai da conta para entrar de novo
-    if (resposta.status === 401 && rota !== "/login") {
+    if (resposta.status === 401 && rota !== "/login" && token && token === lerToken()) {
       window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
     }
     const mensagem = await lerMensagemDeErro(resposta);

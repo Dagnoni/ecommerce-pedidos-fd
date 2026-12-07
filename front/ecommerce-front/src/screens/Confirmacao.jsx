@@ -9,9 +9,9 @@ const nomesForma = {
   boleto: "Boleto",
 };
 
-const avisosForma = {
-  pix: "O código Pix será enviado para o seu e-mail.",
-  boleto: "O boleto será enviado para o seu e-mail.",
+const avisosSituacao = {
+  PAGO: "Pagamento aprovado na simulação.",
+  ABERTO: "Pagamento simulado pendente.",
 };
 
 export default function Confirmacao() {
@@ -75,8 +75,8 @@ export default function Confirmacao() {
       <div className="confirmacao__bloco cartao">
         <h2>Pagamento</h2>
         <p>{nomesForma[pedido.formaPagamento]}</p>
-        {avisosForma[pedido.formaPagamento] && (
-          <p className="confirmacao__aviso">{avisosForma[pedido.formaPagamento]}</p>
+        {avisosSituacao[pedido.situacao] && (
+          <p className="confirmacao__aviso">{avisosSituacao[pedido.situacao]}</p>
         )}
       </div>
 

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ROTAS, rotaProduto } from "../routes/paths";
-import { useCarrinho } from "../context/CarrinhoContext";
+import { useCarrinho } from "../context/carrinhoStore";
 import { formatarPreco } from "../utils/formatarPreco";
 import ResumoPedido from "../components/ResumoPedido/ResumoPedido";
 import "./Carrinho.css";

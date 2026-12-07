@@ -1,5 +1,7 @@
 package com.ecommerce_pedidos.modelo;
 
+import java.util.Locale;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -111,11 +113,15 @@ public class Cliente extends Pessoa {
                 || !email.trim().matches(REGEX_EMAIL)) {
 
             throw new IllegalArgumentException(
-                "E-mail inválido: " + email
+                "E-mail inválido."
             );
         }
 
-        this.email = email.trim();
+        this.email = normalizarEmail(email);
+    }
+
+    public static String normalizarEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     public String getTelefone() {

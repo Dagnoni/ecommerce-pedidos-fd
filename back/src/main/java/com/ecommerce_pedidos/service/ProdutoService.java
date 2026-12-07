@@ -7,8 +7,10 @@ import com.ecommerce_pedidos.excecao.RepositorioException;
 import com.ecommerce_pedidos.modelo.Produto;
 import com.ecommerce_pedidos.persistencia.RepositorioProduto;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import static com.ecommerce_pedidos.service.ValidacaoPersistencia.exigirDado;
 import static com.ecommerce_pedidos.service.ValidacaoPersistencia.idValido;
@@ -28,14 +30,7 @@ public class ProdutoService {
         try {
             if (produto.getId() != null) {
                 Produto atual = buscarParaEscrita(produto.getId());
-                atual.setNome(produto.getNome());
-                atual.setDescricao(produto.getDescricao());
-                atual.setCategoria(produto.getCategoria());
-                atual.setDescricaoCurta(produto.getDescricaoCurta());
-                atual.setImagem(produto.getImagem());
-                atual.setCores(produto.getCores());
-                atual.setArmazenamentos(produto.getArmazenamentos());
-                atual.setPreco(produto.getPreco());
+                copiarCatalogo(produto, atual);
                 atual.setQuantidadeEmEstoque(produto.getQuantidadeEmEstoque());
                 if (produto.isAtivo()) {
                     atual.ativar();
@@ -49,6 +44,28 @@ public class ProdutoService {
         } catch (DataAccessException e) {
             throw new RepositorioException("Falha ao salvar produto.", e);
         }
+    }
+
+    @Transactional
+    public Produto atualizarCatalogo(Long id, Produto dados) {
+        Produto atual = produtos.buscarParaEscrita(idValido(id)).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Produto não encontrado."));
+        if (!atual.getCodigo().equals(dados.getCodigo())) {
+            throw new IllegalStateException("O código do produto não pode ser alterado.");
+        }
+        copiarCatalogo(dados, atual);
+        return atual;
+    }
+
+    private static void copiarCatalogo(Produto origem, Produto destino) {
+        destino.setNome(origem.getNome());
+        destino.setDescricao(origem.getDescricao());
+        destino.setCategoria(origem.getCategoria());
+        destino.setDescricaoCurta(origem.getDescricaoCurta());
+        destino.setImagem(origem.getImagem());
+        destino.setCores(origem.getCores());
+        destino.setArmazenamentos(origem.getArmazenamentos());
+        destino.setPreco(origem.getPreco());
     }
 
     public boolean existeCodigo(String codigo) {

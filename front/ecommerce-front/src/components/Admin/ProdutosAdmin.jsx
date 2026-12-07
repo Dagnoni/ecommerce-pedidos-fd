@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { listarProdutosAdmin, criarProduto, inativarProduto, reativarProduto } from "../../services/produtoService";
+import { listarProdutosAdmin, criarProduto, atualizarProduto, inativarProduto, reativarProduto } from "../../services/produtoService";
 import { formatarPreco } from "../../utils/formatarPreco";
 import { lerImagem } from "../../utils/imagem";
 import { mensagemDeErro } from "../../utils/erros";
@@ -26,6 +26,7 @@ const lista = (texto) => texto.split(",").map((t) => t.trim()).filter(Boolean);
 export default function ProdutosAdmin() {
   const [produtos, setProdutos] = useState([]);
   const [form, setForm] = useState(formInicial);
+  const [editandoId, setEditandoId] = useState(null);
   const [erros, setErros] = useState({});
   const [mensagem, setMensagem] = useState({ tipo: "", texto: "" });
   const [salvando, setSalvando] = useState(false);
@@ -42,6 +43,24 @@ export default function ProdutosAdmin() {
   }, []);
 
   const categorias = [...new Set(produtos.map((p) => p.categoria))];
+
+  function editar(produto) {
+    setEditandoId(produto.id);
+    setForm({
+      ...produto,
+      cores: produto.cores.join(", "),
+      armazenamentos: produto.armazenamentos.join(", "),
+    });
+    setErros({});
+    setVersaoArquivo((v) => v + 1);
+  }
+
+  function limparForm() {
+    setEditandoId(null);
+    setForm(formInicial);
+    setErros({});
+    setVersaoArquivo((v) => v + 1);
+  }
 
   function aoDigitar(e) {
     const { name, value } = e.target;
@@ -71,7 +90,7 @@ export default function ProdutosAdmin() {
     if (!form.categoria.trim()) novos.categoria = "Informe a categoria.";
     if (!form.codigo.trim()) novos.codigo = "Informe o código do produto.";
     if (!(Number(form.preco) > 0)) novos.preco = "Informe um preço maior que zero.";
-    if (form.estoque === "" || !Number.isInteger(Number(form.estoque)) || Number(form.estoque) < 0) {
+    if (editandoId === null && (form.estoque === "" || !Number.isInteger(Number(form.estoque)) || Number(form.estoque) < 0)) {
       novos.estoque = "Informe o estoque (número inteiro, 0 ou mais).";
     }
     return novos;
@@ -86,24 +105,27 @@ export default function ProdutosAdmin() {
     setSalvando(true);
     setMensagem({ tipo: "", texto: "" });
     try {
-      await criarProduto({
+      const dados = {
         codigo: form.codigo.trim(),
         nome: form.nome.trim(),
         categoria: form.categoria.trim(),
         preco: Number(form.preco),
-        estoque: Number(form.estoque),
         descricaoCurta: form.descricaoCurta.trim(),
         descricao: form.descricao.trim(),
         cores: lista(form.cores),
         armazenamentos: lista(form.armazenamentos),
         imagem: form.imagem, // texto (data URL), já reduzido por lerImagem
-      });
-      setForm(formInicial);
-      setVersaoArquivo((v) => v + 1);
-      setMensagem({ tipo: "ok", texto: "Produto cadastrado! Ele já aparece no catálogo." });
+      };
+      if (editandoId === null) {
+        await criarProduto({ ...dados, estoque: Number(form.estoque) });
+      } else {
+        await atualizarProduto(editandoId, dados);
+      }
+      limparForm();
+      setMensagem({ tipo: "ok", texto: editandoId === null ? "Produto cadastrado." : "Produto atualizado." });
       await carregar();
     } catch (erro) {
-      setMensagem({ tipo: "erro", texto: mensagemDeErro(erro, "Não foi possível cadastrar o produto.") });
+      setMensagem({ tipo: "erro", texto: mensagemDeErro(erro, "Não foi possível salvar o produto.") });
     } finally {
       setSalvando(false);
     }
@@ -128,10 +150,10 @@ export default function ProdutosAdmin() {
       )}
 
       <form className="produtos-admin__form cartao" onSubmit={aoEnviar} noValidate>
-        <h2>Novo produto</h2>
+        <h2>{editandoId === null ? "Novo produto" : "Editar produto"}</h2>
 
         <div className="produtos-admin__grade">
-          <Campo label="Código *" name="codigo" value={form.codigo} onChange={aoDigitar} erro={erros.codigo} />
+          <Campo label="Código *" name="codigo" value={form.codigo} onChange={aoDigitar} erro={erros.codigo} readOnly={editandoId !== null} />
           <Campo label="Nome *" name="nome" value={form.nome} onChange={aoDigitar} erro={erros.nome} />
 
           <div className="campo">
@@ -151,7 +173,9 @@ export default function ProdutosAdmin() {
           </div>
 
           <Campo label="Preço (R$) *" name="preco" type="number" step="0.01" min="0" value={form.preco} onChange={aoDigitar} erro={erros.preco} />
-          <Campo label="Estoque inicial *" name="estoque" type="number" step="1" min="0" value={form.estoque} onChange={aoDigitar} erro={erros.estoque} />
+          {editandoId === null && (
+            <Campo label="Estoque inicial *" name="estoque" type="number" step="1" min="0" value={form.estoque} onChange={aoDigitar} erro={erros.estoque} />
+          )}
           <Campo label="Descrição curta (aparece no card)" name="descricaoCurta" value={form.descricaoCurta} onChange={aoDigitar} />
           <Campo label="Cores (separe por vírgula)" name="cores" placeholder="Preto, Prata" value={form.cores} onChange={aoDigitar} />
           <Campo label="Armazenamentos (separe por vírgula)" name="armazenamentos" placeholder="128 GB, 256 GB" value={form.armazenamentos} onChange={aoDigitar} />
@@ -176,8 +200,9 @@ export default function ProdutosAdmin() {
         )}
 
         <Button tipo="submit" disabled={salvando}>
-          {salvando ? "Salvando..." : "Cadastrar produto"}
+          {salvando ? "Salvando..." : editandoId === null ? "Cadastrar produto" : "Salvar alterações"}
         </Button>
+        {editandoId !== null && <Button variante="secundario" onClick={limparForm} disabled={salvando}>Cancelar</Button>}
       </form>
 
       <div className="cartao">
@@ -210,6 +235,7 @@ export default function ProdutosAdmin() {
                     <span className={p.estoque <= 5 ? "selo selo--alerta" : "selo"}>{p.estoque ?? 0}</span>
                   </td>
                   <td>
+                    <Button variante="secundario" onClick={() => editar(p)} disabled={salvando}>Editar</Button>
                     <button type="button" className="botao-link-perigo" onClick={() => aoAlternar(p)}>
                       {p.ativo === false ? "Reativar" : "Inativar"}
                     </button>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLoaderData, useNavigate } from "react-router-dom";
 import { ROTAS } from "../routes/paths";
-import { useCarrinho } from "../context/CarrinhoContext";
+import { useCarrinho } from "../context/carrinhoStore";
 import { formatarPreco } from "../utils/formatarPreco";
 import Button from "../components/Button/Button";
 import "./Produto.css";

@@ -1,6 +1,7 @@
 package com.ecommerce_pedidos.api;
 
 import java.time.LocalDate;
+import java.net.URI;
 import java.util.List;
 
 import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
@@ -12,12 +13,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Estoque e vendas. */
 @RestController
@@ -45,10 +48,17 @@ public class MovimentoController {
         return movimentos.listar();
     }
 
+    @GetMapping("/{id}")
+    public MovimentoService.Linha buscar(@PathVariable Long id) {
+        return movimentos.buscar(id).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movimento não encontrado."));
+    }
+
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public MovimentoService.Linha registrar(@Valid @RequestBody MovimentoRequisicao dados)
+    public ResponseEntity<MovimentoService.Linha> registrar(@Valid @RequestBody MovimentoRequisicao dados)
             throws EstoqueInsuficienteException {
-        return movimentos.registrar(dados.tipo(), dados.produtoId(), dados.quantidade(), dados.data(), dados.motivo());
+        var linha = movimentos.registrar(dados.tipo(), dados.produtoId(), dados.quantidade(), dados.data(),
+                dados.motivo());
+        return ResponseEntity.created(URI.create("/movimentos/" + linha.id())).body(linha);
     }
 }

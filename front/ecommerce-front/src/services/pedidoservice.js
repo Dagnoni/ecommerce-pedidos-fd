@@ -8,12 +8,12 @@ const FORMAS_DO_BACK = {
 };
 
 // Monta o corpo do POST /pedidos no formato do back:
-// - clienteId: quem comprou (o back não aceita pedido sem cliente)
+// O cliente vem do token Bearer adicionado pelo cliente HTTP.
 // - itens: só produtoId e quantidade; o preço vem do banco
 // - formaPagamento: o enum do back
 // Cor, armazenamento, endereço e total NÃO são enviados: o back não guarda os três primeiros
 // e calcula o total sozinho.
-export function montarPedido({ clienteId, itens, forma }) {
+export function montarPedido({ itens, forma }) {
   // o banco não aceita o mesmo produto duas vezes no pedido (UNIQUE pedido_id + produto_id),
   // então variações de cor/armazenamento do mesmo produto viram uma linha só
   const quantidades = new Map();
@@ -22,7 +22,6 @@ export function montarPedido({ clienteId, itens, forma }) {
   }
 
   return {
-    clienteId,
     itens: [...quantidades].map(([produtoId, quantidade]) => ({ produtoId, quantidade })),
     formaPagamento: FORMAS_DO_BACK[forma],
   };

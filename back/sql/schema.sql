@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS cliente (
     estado VARCHAR(50),
     pais_nacao VARCHAR(100),
     senha_hash VARCHAR(100),
-    perfil VARCHAR(20) NOT NULL DEFAULT 'CLIENTE'
+    perfil VARCHAR(20) NOT NULL DEFAULT 'CLIENTE',
+    UNIQUE INDEX uk_cliente_email_normalizado ((LOWER(TRIM(email))))
 );
 
 CREATE TABLE IF NOT EXISTS produto (

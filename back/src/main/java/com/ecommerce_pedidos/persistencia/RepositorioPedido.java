@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface RepositorioPedido extends JpaRepository<Pedido, Long> {
+    boolean existsByClienteId(Long clienteId);
+
     @EntityGraph(attributePaths = {"cliente", "itens.produto"})
     Optional<Pedido> findComItensById(Long id);
 

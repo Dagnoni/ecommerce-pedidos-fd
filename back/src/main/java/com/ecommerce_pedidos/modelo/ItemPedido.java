@@ -88,6 +88,10 @@ public class ItemPedido {
         return produto;
     }
 
+    public Pedido getPedido() {
+        return pedido;
+    }
+
     public int getQuantidade() {
         return quantidade;
     }

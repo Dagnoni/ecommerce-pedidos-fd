@@ -22,7 +22,7 @@ Na primeira vez a execução demora alguns minutos. Depois acesse:
 | API | http://localhost:8080/produtos |
 | MySQL (Workbench) | `127.0.0.1`, porta `3307`, usuário `ecommerce`, senha `ecommerce` |
 
-O banco já nasce com as tabelas e 8 produtos. Não é preciso rodar os scripts de migração.
+Um volume novo recebe as tabelas e 8 produtos. Para um volume existente, siga a [ordem das migrações](../README.md#migrações-em-bancos-existentes).
 
 ## Criar o administrador
 
@@ -35,7 +35,9 @@ docker compose exec db mysql -uecommerce -pecommerce ecommerce -e "UPDATE client
 
 3. Saia da conta no site e entre de novo.
 
-## Vendas fictícias para o dashboard (opcional)
+## Vendas fictícias para o dashboard
+
+Execute apenas em um banco isolado de demonstração.
 
 ```
 docker compose exec db mysql -uecommerce -pecommerce ecommerce -e "source /sql/dados_demo.sql"
@@ -49,10 +51,9 @@ docker compose exec db mysql -uecommerce -pecommerce ecommerce -e "source /sql/d
 | `docker compose logs -f back` | Mostra o log do back |
 | `docker compose up -d --build` | Aplica mudanças no código |
 | `docker compose down` | Desliga e **mantém** os dados |
-| `docker compose down -v` | Desliga e **apaga** o banco |
 
 ## Problemas comuns
 
 - **Porta em uso:** feche o back ou o front que estiver rodando fora do Docker, ou copie `.env.example` para `.env` e mude a porta.
-- **Mudança no `schema.sql` não aparece:** os scripts só rodam com o banco vazio. Use `docker compose down -v` (apaga os dados) e suba de novo.
+- O `schema.sql` é executado na criação do volume. Em volumes existentes, faça backup e aplique as migrações pendentes no MySQL.
 - **Erro de certificado (`PKIX path building failed`) ao montar as imagens:** um antivírus ou proxy está inspecionando o HTTPS. Desative essa inspeção durante a montagem ou use outra rede.
