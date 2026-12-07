@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { rotaProduto } from "../../routes/paths";
+import { Link, useNavigate } from "react-router-dom";
+import { ROTAS, rotaProduto } from "../../routes/paths";
 import { useCarrinho } from "../../context/CarrinhoContext";
 import { formatarPreco } from "../../utils/formatarPreco";
 import Button from "../Button/Button";
@@ -7,6 +7,12 @@ import "./ProdutoCard.css";
 
 export default function ProdutoCard({ produto }) {
   const { adicionar } = useCarrinho();
+  const navigate = useNavigate();
+
+  function aoAdicionar() {
+    adicionar(produto);
+    navigate(ROTAS.carrinho); // depois de adicionar, abre o carrinho
+  }
 
   return (
     <article className="produto-card">
@@ -19,7 +25,7 @@ export default function ProdutoCard({ produto }) {
         <strong>{formatarPreco(produto.preco)}</strong>
       </Link>
 
-      <Button onClick={() => adicionar(produto)}>Adicionar ao carrinho</Button>
+      <Button onClick={aoAdicionar}>Adicionar ao carrinho</Button>
     </article>
   );
 }
