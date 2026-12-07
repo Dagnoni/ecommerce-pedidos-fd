@@ -20,8 +20,8 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 
 ## Funcionalidades
 
-- [x] Cadastro e gerenciamento de produtos em memória.
-- [x] Cadastro e gerenciamento de clientes em memória.
+- [x] Cadastro e gerenciamento de produtos.
+- [x] Cadastro e gerenciamento de clientes.
 - [x] Criação e gerenciamento de pedidos.
 - [x] Geração automática do número do pedido.
 - [x] Cálculo do subtotal, frete e desconto.
@@ -33,9 +33,9 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 - [x] Testes unitários.
 - [x] Testes de integração.
 - [x] Relatório de cobertura de testes.
-- [ ] Persistência em banco de dados.
-- [ ] Implementação do padrão DAO/Repository.
-- [ ] Migração para Spring Boot.
+- [x] Persistência em MySQL.
+- [x] Repositórios Spring Data JPA.
+- [x] Migração para Spring Boot.
 - [ ] API REST.
 - [ ] Integração entre front-end e back-end.
 - [ ] Pipeline de CI/CD.
@@ -46,6 +46,8 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 |---|---|
 | Java 17 | Desenvolvimento do back-end |
 | Maven | Gerenciamento de dependências e compilação |
+| Spring Boot 3.5.16 | Inicialização e configuração do back-end |
+| Spring Data JPA e MySQL | Persistência e transações |
 | JUnit 5 | Testes automatizados |
 | Mockito | Simulação de dependências nos testes |
 | JaCoCo | Cobertura de código |
@@ -60,4 +62,8 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 - Herança.
 - Polimorfismo.
 - Sobrecarga e sobrescrita de métodos.
-- Interfaces e
+- Interfaces.
+
+## Execução do back-end
+
+Consulte o [registro da Aula 14](docs/MIGRACAO_AULA_14.md) para configurar o MySQL local, executar o projeto e reproduzir os testes.

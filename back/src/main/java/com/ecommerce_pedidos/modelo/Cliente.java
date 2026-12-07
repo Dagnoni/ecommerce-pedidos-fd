@@ -1,18 +1,40 @@
 package com.ecommerce_pedidos.modelo;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "cliente")
 public class Cliente extends Pessoa {
 
     private static final String REGEX_EMAIL = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(length = 150, nullable = false)
     private String email;
+    @Column(length = 20)
     private String telefone;
+    @Column(length = 150)
     private String rua;
+    @Column(length = 100)
     private String bairro;
+    @Column(name = "numero_casa")
     private Integer numeroCasa;
+    @Column(length = 100)
     private String cidade;
+    @Column(length = 50)
     private String estado;
+    @Column(name = "pais_nacao", length = 100)
     private String paisNacao;
+
+    protected Cliente() {
+    }
 
     public Cliente(String nome, String cpf, String email, String telefone,
                    String rua, String bairro, Integer numeroCasa,
@@ -30,8 +52,6 @@ public class Cliente extends Pessoa {
         this.paisNacao = paisNacao;
     }
 
-    // Identificador utilizado na persistência do banco de dados
-
     public Long getId() {
         return id;
     }
@@ -39,8 +59,6 @@ public class Cliente extends Pessoa {
     public void setId(Long id) {
         this.id = id;
     }
-
-    // Validação específica do CPF
 
     @Override
     public void setDocumento(String documento) {

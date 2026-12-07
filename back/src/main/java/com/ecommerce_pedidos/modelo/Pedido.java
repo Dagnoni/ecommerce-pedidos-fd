@@ -1,5 +1,23 @@
 package com.ecommerce_pedidos.modelo;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -10,31 +28,44 @@ import com.ecommerce_pedidos.utils.PedidosUtils;
 import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
 import com.ecommerce_pedidos.modelo.pagamento.ProcessadorPagamento;
 
+@Entity
+@Table(name = "pedido")
 public class Pedido {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private final String numero;
-    private final LocalDate data;
-    private final Cliente cliente;
-    private final List<ItemPedido> itens = new ArrayList<>();
+    @Column(length = 50, nullable = false, unique = true, updatable = false)
+    private String numero;
+    @Column(nullable = false, updatable = false)
+    private LocalDate data;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "cliente_id", nullable = false, updatable = false)
+    private Cliente cliente;
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<ItemPedido> itens = new ArrayList<>();
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 30, nullable = false)
     private SituacaoDoPedido situacao = SituacaoDoPedido.ABERTO;
+    @Transient
     private ProcessadorPagamento formaPagamento;
+    @Column(name = "descricao_pagamento", length = 150)
     private String descricaoPagamento;
+    @Column(columnDefinition = "TEXT")
     private String comprovante;
 
-    // ---------- CONSTRUTORES ----------
-
-    public Pedido(String numero, Cliente cliente) {
-        this(numero, cliente, LocalDate.now());
+    protected Pedido() {
     }
 
     public Pedido(Cliente cliente) {
         this(PedidosUtils.gerarNumeroDoPedido(), cliente);
     }
 
-    private Pedido(String numero, Cliente cliente, LocalDate data) {
+    public Pedido(String numero, Cliente cliente) {
 
         if (cliente == null) {
             throw new IllegalArgumentException(
@@ -46,55 +77,10 @@ public class Pedido {
                     "Número do pedido é obrigatório");
         }
 
-        if (data == null) {
-            throw new IllegalArgumentException(
-                    "Data do pedido é obrigatória");
-        }
-
         this.numero = numero.trim();
         this.cliente = cliente;
-        this.data = data;
+        this.data = LocalDate.now();
     }
-
-    // ---------- RECONSTRUÇÃO DO BANCO ----------
-
-    public static Pedido reconstruir(
-            Long id,
-            String numero,
-            Cliente cliente,
-            LocalDate data,
-            SituacaoDoPedido situacao,
-            String descricaoPagamento,
-            String comprovante,
-            List<ItemPedido> itens) {
-
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "O ID do pedido deve ser válido.");
-        }
-
-        if (situacao == null) {
-            throw new IllegalArgumentException(
-                    "A situação do pedido é obrigatória.");
-        }
-
-        if (itens == null || itens.contains(null)) {
-            throw new IllegalArgumentException(
-                    "A lista de itens deve ser válida.");
-        }
-
-        Pedido pedido = new Pedido(numero, cliente, data);
-
-        pedido.id = id;
-        pedido.situacao = situacao;
-        pedido.descricaoPagamento = descricaoPagamento;
-        pedido.comprovante = comprovante;
-        pedido.itens.addAll(itens);
-
-        return pedido;
-    }
-
-    // ---------- IDENTIFICADOR ----------
 
     public Long getId() {
         return id;
@@ -103,8 +89,6 @@ public class Pedido {
     public void setId(Long id) {
         this.id = id;
     }
-
-    // ---------- GETTERS ----------
 
     public String getNumero() {
         return numero;
@@ -137,8 +121,6 @@ public class Pedido {
     public List<ItemPedido> getItens() {
         return Collections.unmodifiableList(itens);
     }
-
-    // ---------- ADICIONAR ITEM ----------
 
     public void adicionarItem(Produto produto, int quantidade)
             throws EstoqueInsuficienteException {
@@ -179,12 +161,7 @@ public class Pedido {
             }
         }
 
-        itens.add(
-                new ItemPedido(
-                        produto,
-                        quantidade,
-                        produto.getPreco())
-        );
+        incluirItem(new ItemPedido(produto, quantidade, produto.getPreco()));
     }
 
     public void adicionarItem(Produto produto)
@@ -193,7 +170,20 @@ public class Pedido {
         adicionarItem(produto, 1);
     }
 
-    // ---------- VALOR TOTAL ----------
+    public void incluirItem(ItemPedido item) {
+        if (situacao != SituacaoDoPedido.ABERTO) {
+            throw new IllegalStateException("Somente pedidos abertos podem receber itens.");
+        }
+        item.vincularAo(this);
+        itens.add(item);
+    }
+
+    public void removerItem(ItemPedido item) {
+        if (situacao != SituacaoDoPedido.ABERTO) {
+            throw new IllegalStateException("Somente pedidos abertos podem perder itens.");
+        }
+        itens.remove(item);
+    }
 
     public BigDecimal calcularValorTotal() {
 
@@ -205,8 +195,6 @@ public class Pedido {
 
         return total;
     }
-
-    // ---------- PAGAMENTO ----------
 
     public boolean pagar(ProcessadorPagamento processador)
             throws EstoqueInsuficienteException {
@@ -262,8 +250,6 @@ public class Pedido {
 
         return aprovado;
     }
-
-    // ---------- TOSTRING ----------
 
     @Override
     public String toString() {

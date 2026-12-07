@@ -3,26 +3,33 @@ package com.ecommerce_pedidos.persistencia;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import com.ecommerce_pedidos.service.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import com.ecommerce_pedidos.modelo.*;
 import com.ecommerce_pedidos.modelo.pagamento.Pix;
 import com.ecommerce_pedidos.excecao.RepositorioException;
 
-@EnabledIfEnvironmentVariable(named = "TESTAR_MYSQL", matches = "true")
-class ItemPedidoDAOIT {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+class ItemPedidoJpaIT {
 
-    private final ClienteDAO clienteDAO = new ClienteDAO();
-    private final ProdutoDAO produtoDAO = new ProdutoDAO();
-    private final PedidoDAO pedidoDAO = new PedidoDAO();
-    private final ItemPedidoDAO itemDAO = new ItemPedidoDAO();
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private ClienteService clienteService;
+    @Autowired
+    private ProdutoService produtoService;
+    @Autowired
+    private PedidoService pedidoService;
+    @Autowired
+    private ItemPedidoService itemService;
 
     private Cliente cliente;
     private Produto produto;
@@ -39,58 +46,46 @@ class ItemPedidoDAOIT {
                 UUID.randomUUID() + "@exemplo.com",
                 null, null, null, null, null, null, null);
 
-        clienteDAO.salvar(cliente);
+        clienteService.salvar(cliente);
 
         produto = new Produto("TESTE-" + UUID.randomUUID(),
                 "Produto Teste", new BigDecimal("100.00"), 20);
 
-        produtoDAO.salvar(produto);
+        produtoService.salvar(produto);
 
         pedido = new Pedido("TESTE-" + UUID.randomUUID(), cliente);
-        pedidoDAO.salvar(pedido);
+        pedidoService.salvar(pedido);
 
         item = new ItemPedido(produto, 2, produto.getPreco());
     }
 
     @AfterEach
-    void limparCenario() throws SQLException {
+    void limparCenario() {
 
-        try (Connection c = ConexaoFactory.abrir()) {
+        if (pedido != null && pedido.getId() != null) {
+            jdbc.update("DELETE FROM pedido WHERE id = ?",
+                    pedido.getId());
+        }
 
-            if (pedido != null && pedido.getId() != null) {
-                excluir(c, "DELETE FROM pedido WHERE id = ?",
-                        pedido.getId());
-            }
+        if (produto != null && produto.getId() != null) {
+            jdbc.update("DELETE FROM produto WHERE id = ?",
+                    produto.getId());
+        }
 
-            if (produto != null && produto.getId() != null) {
-                excluir(c, "DELETE FROM produto WHERE id = ?",
-                        produto.getId());
-            }
-
-            if (cliente != null && cliente.getId() != null) {
-                excluir(c, "DELETE FROM cliente WHERE id = ?",
-                        cliente.getId());
-            }
+        if (cliente != null && cliente.getId() != null) {
+            jdbc.update("DELETE FROM cliente WHERE id = ?",
+                    cliente.getId());
         }
     }
 
     // Metodos auxiliares
 
-    private void excluir(Connection c, String sql, Long id)
-            throws SQLException {
-
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setLong(1, id);
-            ps.executeUpdate();
-        }
-    }
-
     private void cadastrarItem() {
-        itemDAO.inserir(pedido.getId(), item);
+        itemService.inserir(pedido.getId(), item);
     }
 
     private ItemPedido consultarItem() {
-        return itemDAO.buscarPorId(item.getId()).orElseThrow();
+        return itemService.buscarPorId(item.getId()).orElseThrow();
     }
 
     // Testes CRUD
@@ -113,10 +108,10 @@ class ItemPedidoDAOIT {
         cadastrarItem();
 
         assertEquals(1,
-                itemDAO.listarPorPedido(pedido.getId()).size());
+                itemService.listarPorPedido(pedido.getId()).size());
 
         assertEquals(item.getId(),
-                itemDAO.listarPorPedido(pedido.getId()).get(0).getId());
+                itemService.listarPorPedido(pedido.getId()).get(0).getId());
     }
 
     @Test
@@ -129,7 +124,7 @@ class ItemPedidoDAOIT {
 
         atualizado.setId(item.getId());
 
-        itemDAO.atualizar(atualizado);
+        itemService.atualizar(atualizado);
 
         assertEquals(5, consultarItem().getQuantidade());
         assertEquals(new BigDecimal("500.00"),
@@ -141,10 +136,10 @@ class ItemPedidoDAOIT {
 
         cadastrarItem();
 
-        itemDAO.remover(item.getId());
+        itemService.remover(item.getId());
 
-        assertTrue(itemDAO.buscarPorId(item.getId()).isEmpty());
-        assertTrue(itemDAO.listarPorPedido(pedido.getId()).isEmpty());
+        assertTrue(itemService.buscarPorId(item.getId()).isEmpty());
+        assertTrue(itemService.listarPorPedido(pedido.getId()).isEmpty());
     }
 
     // Testes de regras e restricoes
@@ -158,23 +153,23 @@ class ItemPedidoDAOIT {
                 produto, 1, produto.getPreco());
 
         assertThrows(RepositorioException.class,
-                () -> itemDAO.inserir(pedido.getId(), duplicado));
+                () -> itemService.inserir(pedido.getId(), duplicado));
 
         assertEquals(1,
-                itemDAO.listarPorPedido(pedido.getId()).size());
+                itemService.listarPorPedido(pedido.getId()).size());
     }
 
     @Test
     void deveRecusarIdInvalido() {
 
         assertThrows(IllegalArgumentException.class,
-                () -> itemDAO.buscarPorId(null));
+                () -> itemService.buscarPorId(null));
 
         assertThrows(IllegalArgumentException.class,
-                () -> itemDAO.remover(0L));
+                () -> itemService.remover(0L));
 
         assertThrows(IllegalArgumentException.class,
-                () -> itemDAO.inserir(null, item));
+                () -> itemService.inserir(null, item));
     }
 
     @Test
@@ -184,7 +179,7 @@ class ItemPedidoDAOIT {
 
         produto.setPreco(new BigDecimal("150.00"));
         produto.desativar();
-        produtoDAO.salvar(produto);
+        produtoService.salvar(produto);
 
         ItemPedido encontrado = consultarItem();
 
@@ -208,14 +203,14 @@ class ItemPedidoDAOIT {
         Pix pix = new Pix(
                 new BigDecimal("200.00"), "teste@exemplo.com");
 
-        assertTrue(pedidoDAO.finalizarPedido(pedido.getId(), pix));
+        assertTrue(pedidoService.finalizarPedido(pedido.getId(), pix));
 
         ItemPedido novo = new ItemPedido(
                 produto, 1, produto.getPreco());
 
         RepositorioException erro = assertThrows(
                 RepositorioException.class,
-                () -> itemDAO.inserir(pedido.getId(), novo));
+                () -> itemService.inserir(pedido.getId(), novo));
 
         assertEquals("Pedido inexistente ou não está aberto.",
                 erro.getMessage());
@@ -226,13 +221,13 @@ class ItemPedidoDAOIT {
         atualizado.setId(item.getId());
 
         assertThrows(RepositorioException.class,
-                () -> itemDAO.atualizar(atualizado));
+                () -> itemService.atualizar(atualizado));
 
         assertThrows(RepositorioException.class,
-                () -> itemDAO.remover(item.getId()));
+                () -> itemService.remover(item.getId()));
 
         assertEquals(2, consultarItem().getQuantidade());
         assertEquals(1,
-                itemDAO.listarPorPedido(pedido.getId()).size());
+                itemService.listarPorPedido(pedido.getId()).size());
     }
 }

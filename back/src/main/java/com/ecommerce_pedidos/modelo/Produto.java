@@ -1,18 +1,38 @@
 package com.ecommerce_pedidos.modelo;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
 
 import java.math.BigDecimal;
 
+@Entity
+@Table(name = "produto")
 public class Produto {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(length = 50, nullable = false, unique = true, updatable = false)
     private String codigo;
+    @Column(length = 150, nullable = false)
     private String nome;
+    @Column(columnDefinition = "TEXT")
     private String descricao;
+    @Column(precision = 12, scale = 2, nullable = false)
     private BigDecimal preco;
+    @Column(name = "quantidade_em_estoque", nullable = false)
     private Integer quantidadeEmEstoque;
+    @Column(nullable = false)
     private Boolean ativo;
+
+    protected Produto() {
+    }
 
     public Produto(String codigo, String nome, BigDecimal preco,
                    Integer quantidadeEmEstoque) {

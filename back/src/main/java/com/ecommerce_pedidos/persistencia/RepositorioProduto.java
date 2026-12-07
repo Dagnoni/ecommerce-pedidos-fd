@@ -2,24 +2,18 @@ package com.ecommerce_pedidos.persistencia;
 
 import java.util.List;
 import java.util.Optional;
-
 import com.ecommerce_pedidos.modelo.Produto;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
-public interface RepositorioProduto {
+public interface RepositorioProduto extends JpaRepository<Produto, Long> {
+    List<Produto> findByAtivoTrue();
 
-    Produto salvar(Produto produto);
+    List<Produto> findByNomeContaining(String nome);
 
-    Optional<Produto> buscarPorId(Long id);
-
-    List<Produto> listarTodos();
-
-    List<Produto> listarAtivos();
-
-    List<Produto> buscarPorNome(String nome);
-
-    void remover(Long id);
-
-    void inativar(Long id);
-
-    void reativar(Long id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Produto p where p.id = :id")
+    Optional<Produto> buscarParaEscrita(Long id);
 }

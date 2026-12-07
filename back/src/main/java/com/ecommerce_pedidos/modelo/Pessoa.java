@@ -1,9 +1,18 @@
 package com.ecommerce_pedidos.modelo;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+
+@MappedSuperclass
 public abstract class Pessoa {
 
+    @Column(length = 150, nullable = false)
     private String nome;
+    @Column(name = "cpf", columnDefinition = "CHAR(11)", nullable = false, unique = true)
     private String documento;
+
+    protected Pessoa() {
+    }
 
     public Pessoa(String nome, String documento) {
         setNome(nome);
