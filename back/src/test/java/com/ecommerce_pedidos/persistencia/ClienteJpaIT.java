@@ -8,22 +8,24 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import com.ecommerce_pedidos.service.ClienteService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import com.ecommerce_pedidos.modelo.Cliente;
 import com.ecommerce_pedidos.excecao.RepositorioException;
 
-@EnabledIfEnvironmentVariable(named = "TESTAR_MYSQL", matches = "true")
-class ClienteDAOIT {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+class ClienteJpaIT {
 
-    private RepositorioCliente dao;
+    @Autowired
+    private ClienteService service;
     private Cliente cliente;
     private Long idCriado;
 
     @BeforeEach
     void prepararCenario() {
 
-        dao = new ClienteDAO();
         idCriado = null;
 
         String cpf = String.format("%011d",
@@ -50,15 +52,15 @@ class ClienteDAOIT {
     void limparCenario() {
 
         if (idCriado != null
-                && dao.buscarPorId(idCriado).isPresent()) {
+                && service.buscarPorId(idCriado).isPresent()) {
 
-            dao.remover(idCriado);
+            service.remover(idCriado);
         }
     }
 
     private void cadastrarCliente() {
 
-        dao.salvar(cliente);
+        service.salvar(cliente);
         idCriado = cliente.getId();
     }
 
@@ -74,7 +76,7 @@ class ClienteDAOIT {
 
         assertNotNull(cliente.getId());
 
-        Cliente encontrado = dao.buscarPorId(idCriado)
+        Cliente encontrado = service.buscarPorId(idCriado)
                 .orElseThrow();
 
         assertEquals(cliente.getNome(), encontrado.getNome());
@@ -90,7 +92,7 @@ class ClienteDAOIT {
 
         cadastrarCliente();
 
-        Cliente encontrado = dao.buscarPorId(idCriado)
+        Cliente encontrado = service.buscarPorId(idCriado)
                 .orElseThrow();
 
         assertEquals(idCriado, encontrado.getId());
@@ -103,7 +105,7 @@ class ClienteDAOIT {
 
         cadastrarCliente();
 
-        Cliente encontrado = dao.buscarPorEmail(cliente.getEmail())
+        Cliente encontrado = service.buscarPorEmail(cliente.getEmail())
                 .orElseThrow();
 
         assertEquals(idCriado, encontrado.getId());
@@ -115,7 +117,7 @@ class ClienteDAOIT {
 
         cadastrarCliente();
 
-        boolean encontrado = dao.listarTodos()
+        boolean encontrado = service.listarTodos()
                 .stream()
                 .anyMatch(c -> idCriado.equals(c.getId()));
 
@@ -133,9 +135,9 @@ class ClienteDAOIT {
         cliente.setNome("Cliente Atualizado");
         cliente.setCidade("Araraquara");
 
-        dao.salvar(cliente);
+        service.salvar(cliente);
 
-        Cliente atualizado = dao.buscarPorId(idCriado)
+        Cliente atualizado = service.buscarPorId(idCriado)
                 .orElseThrow();
 
         assertAll(
@@ -155,9 +157,9 @@ class ClienteDAOIT {
 
         cadastrarCliente();
 
-        dao.remover(idCriado);
+        service.remover(idCriado);
 
-        assertTrue(dao.buscarPorId(idCriado).isEmpty());
+        assertTrue(service.buscarPorId(idCriado).isEmpty());
     }
 
     // ---------- EXCEÇÕES ----------
@@ -183,7 +185,7 @@ class ClienteDAOIT {
 
         assertThrows(
                 RepositorioException.class,
-                () -> dao.salvar(duplicado)
+                () -> service.salvar(duplicado)
         );
     }
 
@@ -193,7 +195,7 @@ class ClienteDAOIT {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> dao.remover(null)
+                () -> service.remover(null)
         );
     }
 
@@ -203,11 +205,11 @@ class ClienteDAOIT {
 
         cadastrarCliente();
 
-        dao.remover(idCriado);
+        service.remover(idCriado);
 
         assertThrows(
                 RepositorioException.class,
-                () -> dao.remover(idCriado)
+                () -> service.remover(idCriado)
         );
     }
 }

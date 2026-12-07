@@ -3,31 +3,34 @@ package com.ecommerce_pedidos.persistencia;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import com.ecommerce_pedidos.service.ProdutoService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import com.ecommerce_pedidos.modelo.Produto;
 import com.ecommerce_pedidos.excecao.RepositorioException;
 
-@EnabledIfEnvironmentVariable(named = "TESTAR_MYSQL", matches = "true")
-class ProdutoDAOIT {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+class ProdutoJpaIT {
 
-        private RepositorioProduto dao;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+        @Autowired
+        private ProdutoService service;
         private Produto produto;
         private Long idCriado;
 
         @BeforeEach
         void prepararCenario() {
 
-                dao = new ProdutoDAO();
                 idCriado = null;
 
                 String codigo = "TESTE-" + UUID.randomUUID();
@@ -42,24 +45,17 @@ class ProdutoDAOIT {
         }
 
         @AfterEach
-        void limparCenario() throws SQLException {
+        void limparCenario() {
 
                 if (idCriado != null) {
 
-                        String sql = "DELETE FROM produto WHERE id = ?";
-
-                        try (Connection c = ConexaoFactory.abrir();
-                                        PreparedStatement ps = c.prepareStatement(sql)) {
-
-                                ps.setLong(1, idCriado);
-                                ps.executeUpdate();
-                        }
+                        jdbc.update("DELETE FROM produto WHERE id = ?", idCriado);
                 }
         }
 
         private void cadastrarProduto() {
 
-                dao.salvar(produto);
+                service.salvar(produto);
                 idCriado = produto.getId();
         }
 
@@ -75,7 +71,7 @@ class ProdutoDAOIT {
 
                 assertNotNull(produto.getId());
 
-                Produto encontrado = dao.buscarPorId(idCriado)
+                Produto encontrado = service.buscarPorId(idCriado)
                                 .orElseThrow();
 
                 assertEquals(produto.getCodigo(), encontrado.getCodigo());
@@ -92,7 +88,7 @@ class ProdutoDAOIT {
 
                 cadastrarProduto();
 
-                Produto encontrado = dao.buscarPorId(idCriado)
+                Produto encontrado = service.buscarPorId(idCriado)
                                 .orElseThrow();
 
                 assertEquals(idCriado, encontrado.getId());
@@ -105,7 +101,7 @@ class ProdutoDAOIT {
 
                 cadastrarProduto();
 
-                boolean encontrado = dao.buscarPorNome("Teclado de Teste")
+                boolean encontrado = service.buscarPorNome("Teclado de Teste")
                                 .stream()
                                 .anyMatch(p -> idCriado.equals(p.getId()));
 
@@ -118,7 +114,7 @@ class ProdutoDAOIT {
 
                 cadastrarProduto();
 
-                boolean encontrado = dao.listarTodos()
+                boolean encontrado = service.listarTodos()
                                 .stream()
                                 .anyMatch(p -> idCriado.equals(p.getId()));
 
@@ -137,9 +133,9 @@ class ProdutoDAOIT {
                 produto.setPreco(new BigDecimal("189.90"));
                 produto.setQuantidadeEmEstoque(30);
 
-                dao.salvar(produto);
+                service.salvar(produto);
 
-                Produto atualizado = dao.buscarPorId(idCriado)
+                Produto atualizado = service.buscarPorId(idCriado)
                                 .orElseThrow();
 
                 assertAll(
@@ -160,9 +156,9 @@ class ProdutoDAOIT {
 
                 cadastrarProduto();
 
-                dao.inativar(idCriado);
+                service.inativar(idCriado);
 
-                Produto encontrado = dao.buscarPorId(idCriado)
+                Produto encontrado = service.buscarPorId(idCriado)
                                 .orElseThrow();
 
                 assertFalse(encontrado.isAtivo());
@@ -174,10 +170,10 @@ class ProdutoDAOIT {
 
                 cadastrarProduto();
 
-                dao.inativar(idCriado);
-                dao.reativar(idCriado);
+                service.inativar(idCriado);
+                service.reativar(idCriado);
 
-                Produto encontrado = dao.buscarPorId(idCriado)
+                Produto encontrado = service.buscarPorId(idCriado)
                                 .orElseThrow();
 
                 assertTrue(encontrado.isAtivo());
@@ -189,14 +185,14 @@ class ProdutoDAOIT {
 
                 cadastrarProduto();
 
-                dao.remover(idCriado);
+                service.remover(idCriado);
 
-                assertTrue(dao.buscarPorId(idCriado).isPresent());
+                assertTrue(service.buscarPorId(idCriado).isPresent());
 
-                assertFalse(dao.buscarPorId(idCriado)
+                assertFalse(service.buscarPorId(idCriado)
                                 .orElseThrow().isAtivo());
 
-                assertFalse(dao.listarAtivos().stream()
+                assertFalse(service.listarAtivos().stream()
                                 .anyMatch(p -> idCriado.equals(p.getId())));
         }
         // ---------- EXCEÇÕES ----------
@@ -215,7 +211,7 @@ class ProdutoDAOIT {
 
                 assertThrows(
                                 RepositorioException.class,
-                                () -> dao.salvar(duplicado));
+                                () -> service.salvar(duplicado));
         }
 
         @Test
@@ -224,10 +220,10 @@ class ProdutoDAOIT {
 
                 assertThrows(
                                 IllegalArgumentException.class,
-                                () -> dao.buscarPorId(null));
+                                () -> service.buscarPorId(null));
 
                 assertThrows(
                                 IllegalArgumentException.class,
-                                () -> dao.inativar(0L));
+                                () -> service.inativar(0L));
         }
 }
