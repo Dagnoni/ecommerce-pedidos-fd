@@ -1,36 +1,14 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLoaderData, useNavigate } from "react-router-dom";
 import { ROTAS } from "../routes/paths";
-import { buscarProduto } from "../services/produtoService";
 import { useCarrinho } from "../context/CarrinhoContext";
 import { formatarPreco } from "../utils/formatarPreco";
 import Button from "../components/Button/Button";
 import "./Produto.css";
 
+// o produto vem do loader (routes/loaders.js); null = não existe
 export default function Produto() {
-  const { id } = useParams();            // o :id da rota
-  const navigate = useNavigate();
-  const { adicionar } = useCarrinho();
-
-  const [produto, setProduto] = useState(null);
-  const [carregando, setCarregando] = useState(true);
-  const [cor, setCor] = useState("");
-  const [armazenamento, setArmazenamento] = useState("");
-  const [secaoAberta, setSecaoAberta] = useState("detalhes");
-
-  useEffect(() => {
-    setCarregando(true);
-    buscarProduto(id)
-      .then((dados) => {
-        setProduto(dados ?? null);
-        setCor(dados?.cores?.[0] ?? "");                   // começa na 1ª opção
-        setArmazenamento(dados?.armazenamentos?.[0] ?? "");
-      })
-      .catch(() => setProduto(null))
-      .finally(() => setCarregando(false));
-  }, [id]);
-
-  if (carregando) return <p>Carregando...</p>;
+  const produto = useLoaderData();
 
   if (!produto) {
     return (
@@ -39,6 +17,18 @@ export default function Produto() {
       </p>
     );
   }
+
+  // key: ao trocar de produto, as opções escolhidas (cor, armazenamento) recomeçam
+  return <DetalheProduto key={produto.id} produto={produto} />;
+}
+
+function DetalheProduto({ produto }) {
+  const navigate = useNavigate();
+  const { adicionar } = useCarrinho();
+
+  const [cor, setCor] = useState(produto.cores?.[0] ?? "");                   // começa na 1ª opção
+  const [armazenamento, setArmazenamento] = useState(produto.armazenamentos?.[0] ?? "");
+  const [secaoAberta, setSecaoAberta] = useState("detalhes");
 
   function aoAdicionar() {
     adicionar(produto, { cor, armazenamento });

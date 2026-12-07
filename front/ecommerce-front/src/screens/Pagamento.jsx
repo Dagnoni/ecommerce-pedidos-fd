@@ -26,6 +26,7 @@ const formInicial = {
 };
 
 export default function Pagamento() {
+  const navigate = useNavigate();
   const { itens, total, limpar } = useCarrinho();
 
   const [forma, setForma] = useState("cartao");
@@ -33,7 +34,6 @@ export default function Pagamento() {
   const [erros, setErros] = useState({});
   const [erroGeral, setErroGeral] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [pedido, setPedido] = useState(null); // preenchido quando o pedido é criado
 
   function aoDigitar(e) {
     const { name, value } = e.target;
@@ -91,14 +91,14 @@ export default function Pagamento() {
       };
       navigate(ROTAS.confirmacao, { state: { pedido: pedidoConfirmado }, replace: true });
       limpar(); // esvazia o carrinho
-    } catch {
-      setErroGeral("Não foi possível finalizar o pedido. Tente novamente.");
+    } catch (erro) {
+      setErroGeral(erro.message || "Não foi possível finalizar o pedido. Tente novamente.");
     } finally {
       setEnviando(false);
     }
   }
 
-   // 1) nada no carrinho: não há o que pagar
+  // nada no carrinho: não há o que pagar
   if (itens.length === 0) {
     return (
       <section className="pagamento-ok">
@@ -110,37 +110,7 @@ export default function Pagamento() {
     );
   }
 
-
-
-
-      
-  // 1) pedido criado: tela de confirmação (precisa vir antes do teste do carrinho vazio)
-  if (pedido) {
-    return (
-      <section className="pagamento-ok">
-        <h1>Pedido realizado!</h1>
-        {pedido.id && <p>Número do pedido: <strong>{pedido.id}</strong></p>}
-        <p>Obrigado pela compra no EletroShop.</p>
-        <Link to={ROTAS.catalogo} className="botao botao--primario">
-          Voltar ao catálogo
-        </Link>
-      </section>
-    );
-  }
-
-  // 2) nada no carrinho: não há o que pagar
-  if (itens.length === 0) {
-    return (
-      <section className="pagamento-ok">
-        <h1>Seu carrinho está vazio</h1>
-        <Link to={ROTAS.catalogo} className="botao botao--primario">
-          Ver catálogo
-        </Link>
-      </section>
-    );
-  }
-
-  // 3) formulário de pagamento
+  // formulário de pagamento
   return (
     <form className="pagamento" onSubmit={aoEnviar} noValidate>
       <div className="pagamento__dados">
