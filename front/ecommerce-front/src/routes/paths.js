@@ -4,6 +4,7 @@ export const ROTAS = {
   produto: "/produto/:id",
   carrinho: "/carrinho",
   pagamento: "/pagamento",
+  confirmacao: "/confirmacao",
   cadastro: "/cadastro",
   login: "/entrar",
   admin: "/admin",
