@@ -51,6 +51,10 @@ public class ProdutoService {
         }
     }
 
+    public boolean existeCodigo(String codigo) {
+        return produtos.existsByCodigo(codigo.trim());
+    }
+
     public Optional<Produto> buscarPorId(Long id) {
         return produtos.findById(idValido(id));
     }

@@ -2,6 +2,7 @@ package com.ecommerce_pedidos.api;
 
 import com.ecommerce_pedidos.modelo.Cliente;
 import com.ecommerce_pedidos.service.ContaService;
+import com.ecommerce_pedidos.service.SessaoService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -37,16 +38,19 @@ public class ContaController {
     }
 
     // nunca devolve CPF nem o hash da senha
-    public record UsuarioResposta(Long id, String nome, String email, String perfil) {
-        static UsuarioResposta de(Cliente c) {
-            return new UsuarioResposta(c.getId(), c.getNome(), c.getEmail(), c.getPerfil());
+    public record UsuarioResposta(Long id, String nome, String email, String perfil, String token) {
+        static UsuarioResposta de(Cliente c, String token) {
+            return new UsuarioResposta(c.getId(), c.getNome(), c.getEmail(), c.getPerfil(), token);
         }
     }
 
     private final ContaService contas;
 
-    public ContaController(ContaService contas) {
+    private final SessaoService sessoes;
+
+    public ContaController(ContaService contas, SessaoService sessoes) {
         this.contas = contas;
+        this.sessoes = sessoes;
     }
 
     @PostMapping("/clientes")
@@ -55,11 +59,12 @@ public class ContaController {
         Cliente cliente = new Cliente(dados.nome(), dados.cpf(), dados.email(), dados.telefone(),
                 dados.rua(), dados.bairro(), dados.numeroCasa(), dados.cidade(),
                 dados.estado(), dados.paisNacao());
-        return UsuarioResposta.de(contas.cadastrar(cliente, dados.senha()));
+        return UsuarioResposta.de(contas.cadastrar(cliente, dados.senha()), null);
     }
 
     @PostMapping("/login")
     public UsuarioResposta entrar(@Valid @RequestBody LoginRequisicao dados) {
-        return UsuarioResposta.de(contas.autenticar(dados.email(), dados.senha()));
+        Cliente cliente = contas.autenticar(dados.email(), dados.senha());
+        return UsuarioResposta.de(cliente, sessoes.abrir(cliente));
     }
 }

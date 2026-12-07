@@ -1,0 +1,55 @@
+# Sobe o sistema completo: docker compose up -d --build
+# Guia: docs/DOCKER.md
+name: ecommerce-pedidos
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ecommerce
+      MYSQL_USER: ${DB_USER:-ecommerce}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-ecommerce}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      TZ: America/Sao_Paulo
+    ports:
+      # 3307 para não disputar com um MySQL já instalado na máquina
+      - "127.0.0.1:${DB_PORTA:-3307}:3306"
+    volumes:
+      - dados-mysql:/var/lib/mysql
+      # executados só na primeira vez, com o volume vazio
+      - ./back/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./back/sql/dados.sql:/docker-entrypoint-initdb.d/02-dados.sql:ro
+      - ./back/sql:/sql:ro
+    healthcheck:
+      # por TCP: só responde depois que os scripts iniciais terminam
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  back:
+    build: ./back
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:mysql://db:3306/ecommerce
+      DB_USER: ${DB_USER:-ecommerce}
+      DB_PASSWORD: ${DB_PASSWORD:-ecommerce}
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:${BACK_PORTA:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  front:
+    build: ./front/ecommerce-front
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONT_PORTA:-5173}:80"
+    depends_on:
+      - back
+
+volumes:
+  dados-mysql:

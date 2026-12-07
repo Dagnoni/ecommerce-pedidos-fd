@@ -64,6 +64,10 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 - Sobrecarga e sobrescrita de métodos.
 - Interfaces.
 
+## Execução com Docker
+
+Para subir banco, back-end e front-end com um comando, siga o [guia do Docker](docs/DOCKER.md).
+
 ## Execução do back-end
 
 Consulte o [registro da Aula 14](docs/MIGRACAO_AULA_14.md) para configurar o MySQL local, executar o projeto e reproduzir os testes.

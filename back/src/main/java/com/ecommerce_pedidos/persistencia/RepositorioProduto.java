@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface RepositorioProduto extends JpaRepository<Produto, Long> {
     List<Produto> findByAtivoTrue();
 
+    boolean existsByCodigo(String codigo);
+
     List<Produto> findByNomeContaining(String nome);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

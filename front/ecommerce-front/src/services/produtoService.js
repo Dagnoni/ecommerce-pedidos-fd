@@ -19,3 +19,16 @@ export async function buscarProduto(id) {
     throw erro;
   }
 }
+
+// --- painel (só administrador; sempre usam o back) ---
+
+// inclui os produtos inativos
+export const listarProdutosAdmin = () => api("/admin/produtos");
+
+export const criarProduto = (dados) =>
+  api("/produtos", { method: "POST", body: JSON.stringify(dados) });
+
+// o back não apaga o produto, apenas o inativa
+export const inativarProduto = (id) => api(`/produtos/${id}`, { method: "DELETE" });
+
+export const reativarProduto = (id) => api(`/produtos/${id}/reativar`, { method: "POST" });

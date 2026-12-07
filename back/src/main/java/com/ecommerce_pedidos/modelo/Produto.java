@@ -34,7 +34,8 @@ public class Produto {
     private String categoria;
     @Column(name = "descricao_curta", length = 150)
     private String descricaoCurta;
-    @Column(length = 255)
+    // URL ou imagem em texto (data URL) enviada pelo painel
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String imagem;
     // listas separadas por vírgula, ex.: "Preto,Prata"
     @Column(length = 255)

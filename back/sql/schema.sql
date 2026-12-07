@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS produto (
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     categoria VARCHAR(50),
     descricao_curta VARCHAR(150),
-    imagem VARCHAR(255),
+    imagem MEDIUMTEXT,
     cores VARCHAR(255),
     armazenamentos VARCHAR(255),
 
@@ -70,4 +70,21 @@ CREATE TABLE IF NOT EXISTS item_pedido (
         FOREIGN KEY (produto_id)
         REFERENCES produto(id)
         ON DELETE RESTRICT
+);
+CREATE TABLE IF NOT EXISTS movimento (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    produto_id BIGINT NOT NULL,
+    data DATE NOT NULL,
+    tipo VARCHAR(10) NOT NULL,
+    quantidade INT NOT NULL,
+    valor_unitario DECIMAL(12,2) NOT NULL,
+    motivo VARCHAR(255),
+    pedido_ref BIGINT,
+
+    CHECK (quantidade > 0),
+
+    CONSTRAINT fk_movimento_produto
+        FOREIGN KEY (produto_id)
+        REFERENCES produto(id)
+        ON DELETE CASCADE
 );
