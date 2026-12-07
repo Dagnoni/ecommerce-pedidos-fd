@@ -8,3 +8,5 @@ target/
 *.properties
 !*.properties.exemplo
 !application.properties
+# senhas locais do Docker
+.env

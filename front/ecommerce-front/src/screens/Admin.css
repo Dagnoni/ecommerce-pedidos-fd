@@ -1,0 +1,33 @@
+.admin {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin__topo p {
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+
+.admin__abas {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.admin__aba {
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+}
+
+.admin__aba--ativa {
+  border-bottom-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}

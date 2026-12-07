@@ -1,0 +1,42 @@
+.movimentos-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.movimentos-admin__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.movimentos-admin__grade {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.movimentos-admin__epoca {
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+
+.movimentos-admin__demo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.movimentos-admin__botoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 700px) {
+  .movimentos-admin__grade {
+    grid-template-columns: 1fr;
+  }
+}

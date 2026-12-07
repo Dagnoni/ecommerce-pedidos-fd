@@ -51,6 +51,9 @@ public class Pedido {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(length = 30, nullable = false)
     private SituacaoDoPedido situacao = SituacaoDoPedido.ABERTO;
+    @Column(precision = 12, scale = 2, nullable = false)
+    private BigDecimal frete = BigDecimal.ZERO;
+
     @Transient
     private ProcessadorPagamento formaPagamento;
     @Column(name = "descricao_pagamento", length = 150)
@@ -185,7 +188,26 @@ public class Pedido {
         itens.remove(item);
     }
 
+    public BigDecimal getFrete() {
+        return frete;
+    }
+
+    public void aplicarFrete(BigDecimal valor) {
+        if (situacao != SituacaoDoPedido.ABERTO) {
+            throw new IllegalStateException("Somente pedidos abertos podem ter o frete alterado.");
+        }
+        if (valor == null || valor.signum() < 0) {
+            throw new IllegalArgumentException("O frete não pode ser nulo ou negativo.");
+        }
+        this.frete = valor;
+    }
+
+    // itens + frete
     public BigDecimal calcularValorTotal() {
+        return calcularSubtotal().add(frete);
+    }
+
+    public BigDecimal calcularSubtotal() {
 
         BigDecimal total = BigDecimal.ZERO;
 

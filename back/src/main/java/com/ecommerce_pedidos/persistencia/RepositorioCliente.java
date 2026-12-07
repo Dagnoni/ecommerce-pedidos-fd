@@ -6,4 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface RepositorioCliente extends JpaRepository<Cliente, Long> {
     Optional<Cliente> findFirstByEmailOrderById(String email);
+
+    boolean existsByDocumento(String documento);
 }

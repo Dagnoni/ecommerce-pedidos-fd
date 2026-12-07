@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS cliente (
     numero_casa INT,
     cidade VARCHAR(100),
     estado VARCHAR(50),
-    pais_nacao VARCHAR(100)
+    pais_nacao VARCHAR(100),
+    senha_hash VARCHAR(100),
+    perfil VARCHAR(20) NOT NULL DEFAULT 'CLIENTE'
 );
 
 CREATE TABLE IF NOT EXISTS produto (
@@ -22,6 +24,11 @@ CREATE TABLE IF NOT EXISTS produto (
     preco DECIMAL(12,2) NOT NULL,
     quantidade_em_estoque INT NOT NULL,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    categoria VARCHAR(50),
+    descricao_curta VARCHAR(150),
+    imagem MEDIUMTEXT,
+    cores VARCHAR(255),
+    armazenamentos VARCHAR(255),
 
     CHECK (preco >= 0),
     CHECK (quantidade_em_estoque >= 0)
@@ -34,6 +41,7 @@ CREATE TABLE IF NOT EXISTS pedido (
     situacao VARCHAR(30) NOT NULL,
     descricao_pagamento VARCHAR(150),
     comprovante TEXT,
+    frete DECIMAL(12,2) NOT NULL DEFAULT 0,
 
     CONSTRAINT fk_pedido_cliente
         FOREIGN KEY (cliente_id)
@@ -62,4 +70,21 @@ CREATE TABLE IF NOT EXISTS item_pedido (
         FOREIGN KEY (produto_id)
         REFERENCES produto(id)
         ON DELETE RESTRICT
+);
+CREATE TABLE IF NOT EXISTS movimento (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    produto_id BIGINT NOT NULL,
+    data DATE NOT NULL,
+    tipo VARCHAR(10) NOT NULL,
+    quantidade INT NOT NULL,
+    valor_unitario DECIMAL(12,2) NOT NULL,
+    motivo VARCHAR(255),
+    pedido_ref BIGINT,
+
+    CHECK (quantidade > 0),
+
+    CONSTRAINT fk_movimento_produto
+        FOREIGN KEY (produto_id)
+        REFERENCES produto(id)
+        ON DELETE CASCADE
 );

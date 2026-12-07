@@ -30,6 +30,11 @@ public class ProdutoService {
                 Produto atual = buscarParaEscrita(produto.getId());
                 atual.setNome(produto.getNome());
                 atual.setDescricao(produto.getDescricao());
+                atual.setCategoria(produto.getCategoria());
+                atual.setDescricaoCurta(produto.getDescricaoCurta());
+                atual.setImagem(produto.getImagem());
+                atual.setCores(produto.getCores());
+                atual.setArmazenamentos(produto.getArmazenamentos());
                 atual.setPreco(produto.getPreco());
                 atual.setQuantidadeEmEstoque(produto.getQuantidadeEmEstoque());
                 if (produto.isAtivo()) {
@@ -44,6 +49,10 @@ public class ProdutoService {
         } catch (DataAccessException e) {
             throw new RepositorioException("Falha ao salvar produto.", e);
         }
+    }
+
+    public boolean existeCodigo(String codigo) {
+        return produtos.existsByCodigo(codigo.trim());
     }
 
     public Optional<Produto> buscarPorId(Long id) {
