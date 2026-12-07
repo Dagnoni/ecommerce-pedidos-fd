@@ -1,7 +1,8 @@
 import { api } from "./api";
 import { produtos } from "../data/produtos";
 
-const USAR_MOCK = true; // vire false quando o backend estiver pronto
+// para usar os dados fixos sem o back, defina VITE_USAR_MOCK=true
+const USAR_MOCK = import.meta.env.VITE_USAR_MOCK === "true";
 
 export async function listarProdutos() {
   if (USAR_MOCK) return produtos;
@@ -10,5 +11,11 @@ export async function listarProdutos() {
 
 export async function buscarProduto(id) {
   if (USAR_MOCK) return produtos.find((p) => p.id === Number(id));
-  return api(`/produtos/${id}`);
+  try {
+    return await api(`/produtos/${id}`);
+  } catch (erro) {
+    // produto inexistente ou id inválido: a tela mostra "Produto não encontrado"
+    if (erro.status === 404 || erro.status === 400) return undefined;
+    throw erro;
+  }
 }

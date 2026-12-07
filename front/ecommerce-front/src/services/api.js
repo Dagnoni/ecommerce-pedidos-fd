@@ -29,7 +29,9 @@ export async function api(rota, opcoes = {}) {
 
   if (!resposta.ok) {
     const mensagem = await lerMensagemDeErro(resposta);
-    throw new Error(mensagem || `Erro ${resposta.status} em ${rota}`);
+    const erro = new Error(mensagem || `Erro ${resposta.status} em ${rota}`);
+    erro.status = resposta.status;
+    throw erro;
   }
 
   // respostas sem corpo (204) não têm JSON para ler

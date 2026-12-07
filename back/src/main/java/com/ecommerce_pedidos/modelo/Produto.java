@@ -30,6 +30,17 @@ public class Produto {
     private Integer quantidadeEmEstoque;
     @Column(nullable = false)
     private Boolean ativo;
+    @Column(length = 50)
+    private String categoria;
+    @Column(name = "descricao_curta", length = 150)
+    private String descricaoCurta;
+    @Column(length = 255)
+    private String imagem;
+    // listas separadas por vírgula, ex.: "Preto,Prata"
+    @Column(length = 255)
+    private String cores;
+    @Column(length = 255)
+    private String armazenamentos;
 
     protected Produto() {
     }
@@ -85,6 +96,46 @@ public class Produto {
 
     public void setDescricao(String descricao) {
         this.descricao = descricao;
+    }
+
+    public String getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
+    }
+
+    public String getDescricaoCurta() {
+        return descricaoCurta;
+    }
+
+    public void setDescricaoCurta(String descricaoCurta) {
+        this.descricaoCurta = descricaoCurta;
+    }
+
+    public String getImagem() {
+        return imagem;
+    }
+
+    public void setImagem(String imagem) {
+        this.imagem = imagem;
+    }
+
+    public String getCores() {
+        return cores;
+    }
+
+    public void setCores(String cores) {
+        this.cores = cores;
+    }
+
+    public String getArmazenamentos() {
+        return armazenamentos;
+    }
+
+    public void setArmazenamentos(String armazenamentos) {
+        this.armazenamentos = armazenamentos;
     }
 
     public BigDecimal getPreco() {

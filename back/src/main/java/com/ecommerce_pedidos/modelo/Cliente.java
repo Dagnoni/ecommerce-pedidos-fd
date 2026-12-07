@@ -33,6 +33,12 @@ public class Cliente extends Pessoa {
     @Column(name = "pais_nacao", length = 100)
     private String paisNacao;
 
+    @Column(name = "senha_hash", length = 100)
+    private String senhaHash;
+
+    @Column(length = 20, nullable = false)
+    private String perfil = "CLIENTE";
+
     protected Cliente() {
     }
 
@@ -82,6 +88,18 @@ public class Cliente extends Pessoa {
 
     public void setCpf(String cpf) {
         setDocumento(cpf);
+    }
+
+    public String getSenhaHash() {
+        return senhaHash;
+    }
+
+    public void setSenhaHash(String senhaHash) {
+        this.senhaHash = senhaHash;
+    }
+
+    public String getPerfil() {
+        return perfil;
     }
 
     public String getEmail() {

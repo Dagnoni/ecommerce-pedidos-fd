@@ -30,6 +30,11 @@ public class ProdutoService {
                 Produto atual = buscarParaEscrita(produto.getId());
                 atual.setNome(produto.getNome());
                 atual.setDescricao(produto.getDescricao());
+                atual.setCategoria(produto.getCategoria());
+                atual.setDescricaoCurta(produto.getDescricaoCurta());
+                atual.setImagem(produto.getImagem());
+                atual.setCores(produto.getCores());
+                atual.setArmazenamentos(produto.getArmazenamentos());
                 atual.setPreco(produto.getPreco());
                 atual.setQuantidadeEmEstoque(produto.getQuantidadeEmEstoque());
                 if (produto.isAtivo()) {

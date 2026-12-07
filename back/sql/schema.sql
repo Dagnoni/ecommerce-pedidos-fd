@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS cliente (
     numero_casa INT,
     cidade VARCHAR(100),
     estado VARCHAR(50),
-    pais_nacao VARCHAR(100)
+    pais_nacao VARCHAR(100),
+    senha_hash VARCHAR(100),
+    perfil VARCHAR(20) NOT NULL DEFAULT 'CLIENTE'
 );
 
 CREATE TABLE IF NOT EXISTS produto (
@@ -22,6 +24,11 @@ CREATE TABLE IF NOT EXISTS produto (
     preco DECIMAL(12,2) NOT NULL,
     quantidade_em_estoque INT NOT NULL,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    categoria VARCHAR(50),
+    descricao_curta VARCHAR(150),
+    imagem VARCHAR(255),
+    cores VARCHAR(255),
+    armazenamentos VARCHAR(255),
 
     CHECK (preco >= 0),
     CHECK (quantidade_em_estoque >= 0)
@@ -34,6 +41,7 @@ CREATE TABLE IF NOT EXISTS pedido (
     situacao VARCHAR(30) NOT NULL,
     descricao_pagamento VARCHAR(150),
     comprovante TEXT,
+    frete DECIMAL(12,2) NOT NULL DEFAULT 0,
 
     CONSTRAINT fk_pedido_cliente
         FOREIGN KEY (cliente_id)
