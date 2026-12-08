@@ -1,5 +1,7 @@
 # Sistema de Gestão de Pedidos — E-commerce
 
+> Registro histórico do planejamento inicial da equipe. Consulte o [README do EletroShop](../README.md) para a estrutura atual, execução e API.
+
 > Atividade desafiadora da Unidade Curricular **Desenvolvimento Back-end**
 > Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas — Turma CSTADS601
 
