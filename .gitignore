@@ -10,3 +10,5 @@ target/
 !application.properties
 # senhas locais do Docker
 .env
+.env.*
+!.env.example

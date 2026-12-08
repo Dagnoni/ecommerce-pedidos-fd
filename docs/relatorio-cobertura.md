@@ -1,5 +1,7 @@
 # Relatório de Cobertura — Aula 11
 
+> Registro histórico da Aula 11 e da revisão de 29/11/2026. Consulte os [resultados da versão integrada](../README.md#testes-jacoco-e-github-actions) para os testes e a cobertura da entrega final.
+
 ## 1. Objetivo
 
 Este relatório apresenta os resultados dos testes unitários e de integração do sistema de gestão de pedidos, utilizando JUnit 5, Mockito e JaCoCo.

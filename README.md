@@ -1,10 +1,10 @@
-# Sistema de Gestão de Pedidos — E-commerce
+# EletroShop
 
 > Atividade desafiadora da Unidade Curricular **Desenvolvimento Back-end**.
 >
 > Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas — Turma CSTADS601.
 
-## Equipe / Squad
+## Equipe
 
 | Nome | Função |
 |---|---|
@@ -12,9 +12,9 @@
 | Felipe Fernandes Macari | Gerenciamento de produtos, clientes e pedidos |
 | João Guilherme Araujo Nunes | Funcionalidades de cadastro |
 
-## Descrição do desafio
+## Objetivo
 
-O projeto tem como objetivo desenvolver um sistema de gestão de pedidos para um e-commerce, contemplando o cadastro e gerenciamento de produtos e clientes, a criação de pedidos, o controle de estoque e o processamento de diferentes formas de pagamento.
+O EletroShop é um e-commerce acadêmico do SENAI. O sistema demonstra o percurso de uma compra, do catálogo ao pedido, e permite administrar produtos, estoque e vendas.
 
 O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as tecnologias apresentados durante as aulas da Unidade Curricular de Desenvolvimento Back-end.
 
@@ -24,9 +24,11 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 - [x] Cadastro e gerenciamento de clientes.
 - [x] Criação e gerenciamento de pedidos.
 - [x] Geração automática do número do pedido.
-- [x] Cálculo do subtotal, frete e desconto.
-- [x] Formatação de recibos.
-- [x] Processamento simulado de pagamentos via Pix, boleto, cartão de crédito e dinheiro.
+- [x] Cálculo do subtotal e do frete no checkout.
+- [x] Checkout com pagamentos simulados via Pix, boleto e cartão de crédito.
+- [x] Catálogo, carrinho e confirmação de pedidos.
+- [x] Painel administrativo com indicadores de vendas e movimentações.
+- [x] Cadastro com BCrypt, login, logout e autorização por conta e perfil.
 - [x] Controle de estoque.
 - [x] Validação de dados.
 - [x] Tratamento de exceções personalizadas.
@@ -47,7 +49,10 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 | Java 17 | Desenvolvimento do back-end |
 | Maven | Gerenciamento de dependências e compilação |
 | Spring Boot 3.5.16 | Inicialização e configuração do back-end |
-| Spring Data JPA e MySQL | Persistência e transações |
+| Spring Data JPA, Hibernate e MySQL 8.0 | Persistência e transações |
+| React, React Router e Vite | Interface web, rotas e build |
+| Docker Compose e Nginx | Execução integrada e proxy reverso |
+| GitHub Actions | Integração contínua |
 | JUnit 5 | Testes automatizados |
 | Mockito | Simulação de dependências nos testes |
 | JaCoCo | Cobertura de código |
@@ -64,15 +69,43 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 - Sobrecarga e sobrescrita de métodos.
 - Interfaces.
 
+## Arquitetura e estrutura
+
+O React consome a API REST do Spring Boot. Os controllers validam as entradas e delegam as operações aos serviços. Os repositórios Spring Data JPA persistem as entidades no MySQL. Um interceptor verifica a sessão e o perfil nas rotas protegidas. No Docker, o Nginx serve o build do React e encaminha `/api/` ao back-end.
+
+| Caminho | Conteúdo |
+|---|---|
+| `back/src/main/java/com/ecommerce_pedidos/` | Controllers (`api`), serviços, domínio (`modelo`), repositórios (`persistencia`) e exceções |
+| `back/src/main/resources/` | Configuração do Spring Boot |
+| `back/src/test/java/` | Testes unitários e de integração |
+| `back/sql/` | Schema, migrações e dados de demonstração |
+| `front/ecommerce-front/` | Aplicação React, Vite e configuração do Nginx |
+| `.github/workflows/` | Integração contínua |
+| `docs/` | Diagramas, guias, registros acadêmicos e coleção Postman |
+
+Veja os [diagramas Mermaid](docs/DIAGRAMAS.md) de arquitetura, classes, banco, implantação e checkout.
+
 ## Execução com Docker
 
-Para subir banco, back-end e front-end com um comando, siga o [guia do Docker](docs/DOCKER.md).
+Na raiz, execute `docker compose up -d --build` e abra `http://localhost:5173`. A API também responde em `http://localhost:8080`, e o MySQL é publicado em `127.0.0.1:3307`. Em um volume novo, o Compose cria as tabelas e carrega oito produtos de exemplo. Consulte o [guia do Docker](docs/DOCKER.md).
 
-## Execução do back-end
+## Execução local
 
-Use Java 17, Maven, MySQL 8.0 e Node 24. Em um banco novo, crie o banco `ecommerce` e execute `back/sql/schema.sql`. Para incluir os produtos de exemplo, execute também `back/sql/dados.sql`. Use um banco isolado para os testes.
+Use Java 17, Maven, MySQL 8.0 e Node 24. Use um banco isolado para os testes.
 
-Configure `DB_URL` (padrão `jdbc:mysql://localhost:3306/ecommerce`), `DB_USER` e `DB_PASSWORD` no ambiente. O Spring valida o schema na inicialização. A variável `CORS_ORIGENS` aceita origens separadas por vírgula e tem como padrão `http://localhost:5173`.
+No cliente MySQL aberto na raiz do projeto, execute `CREATE DATABASE ecommerce CHARACTER SET utf8mb4;` e `source back/sql/schema.sql`. Para carregar produtos de exemplo, execute `source back/sql/dados.sql`. Use uma conta com acesso ao banco. O Spring valida o schema na inicialização com `ddl-auto=validate`.
+
+| Variável | Uso e valor padrão |
+|---|---|
+| `DB_URL` | JDBC. Localmente, `jdbc:mysql://localhost:3306/ecommerce`. No Compose, o back usa `db:3306`. |
+| `DB_USER`, `DB_PASSWORD` | Credenciais do MySQL. Configure no ambiente do back-end. O Compose fornece valores de demonstração. |
+| `CORS_ORIGENS` | Origens separadas por vírgula. Localmente, `http://localhost:5173`. No Compose, o padrão acompanha `FRONT_PORTA`. |
+| `VITE_API_URL` | URL da API no React. Localmente, `http://localhost:8080`. O build do Docker usa `/api`. |
+| `VITE_USAR_MOCK` | Com `true`, o catálogo usa dados locais de demonstração. Mantenha desativada para testar a integração. |
+| `DB_ROOT_PASSWORD` | Senha de administração do MySQL na primeira inicialização do volume pelo Compose. |
+| `DB_PORTA`, `BACK_PORTA`, `FRONT_PORTA` | Portas publicadas pelo Compose. Padrões `3307`, `8080` e `5173`. |
+
+Defina as variáveis do back-end no terminal que inicia o Maven. Para personalizar o Compose, use um arquivo local `.env` a partir de `.env.example`.
 
 ```sh
 mvn -f back/pom.xml spring-boot:run
@@ -113,10 +146,31 @@ Envie o token retornado pelo login no cabeçalho `Authorization: Bearer <token>`
 | `GET /pedidos`, `GET /pedidos/{id}`, `GET /clientes/{id}/pedidos` | Cliente vê os próprios pedidos. Administrador pode consultar todos. |
 | `GET /movimentos`, `GET /movimentos/{id}`, `POST /movimentos` | Administrador. Inclui vendas de pedidos pagos. |
 
+Exemplo de corpo para `POST /pedidos` com um produto ativo do catálogo.
+
+```json
+{
+  "itens": [{"produtoId": 1, "quantidade": 1}],
+  "formaPagamento": "PIX"
+}
+```
+
+Entre com `POST /login` usando `email` e `senha`, e use o token da resposta para enviar o pedido. Sessão inválida retorna `401`, acesso proibido retorna `403` e estoque insuficiente retorna `409`.
+
 O checkout usa preços do banco e guarda o preço praticado de cada item. O frete é R$ 15 para subtotais abaixo de R$ 300 e grátis a partir desse valor. Pix e cartão são aprovados na simulação. Boleto fica em `ABERTO`, sem reserva ou baixa de estoque. A aplicação não recebe números de cartão nem envia cobranças, boletos ou e-mails. O endereço digitado no checkout é exibido na confirmação local.
 
 Importe a [coleção Postman](docs/EletroShop.postman_collection.json) e preencha as variáveis de demonstração. Para chamar a API pelo Nginx do Compose, use `http://localhost:5173/api` como `baseUrl`.
 
-## Testes e cobertura
+## Testes, JaCoCo e GitHub Actions
 
 Com um MySQL isolado inicializado pelo `schema.sql` e as variáveis `DB_*` apontando para ele, execute `mvn -f back/pom.xml clean verify`. Abra `back/target/site/jacoco/index.html` para consultar o relatório. No front-end, execute `npm run lint` e `npm run build` em `front/ecommerce-front`. O GitHub Actions executa esses testes e publica o relatório como o artefato `jacoco`.
+
+O workflow `CI` roda em pull requests para a `main`, pushes na `main` e em `feat/api-rest`, além do acionamento manual. Ele executa testes Java com MySQL, lint e build do React, e verificações HTTP via Nginx no Compose, incluindo autenticação e persistência após reinício.
+
+Na [CI #8 da main](https://github.com/Dagnoni/ecommerce-pedidos-fd/actions/runs/47955757135), commit `d3d583a`, os três jobs foram aprovados. O log registra **249 testes, 0 falhas, 0 erros e 0 ignorados**. O artefato JaCoCo registra **89,29% de linhas** (975 de 1.092) e **78,04% de ramificações** (263 de 337).
+
+## Limitações conhecidas
+
+- O checkout aceita `PIX`, `CARTAO_CREDITO` e `BOLETO`. São simulações acadêmicas sem integração com bancos ou adquirentes. Boleto permanece em `ABERTO` sem rota de compensação.
+- O endereço do checkout e as variantes de cor e armazenamento ficam na interface. Os itens do pedido persistem produto, quantidade e preço praticado.
+- Os tokens ficam na memória do back-end e são invalidados quando ele reinicia. O catálogo de demonstração e as senhas padrão do Compose destinam-se ao ambiente local.
