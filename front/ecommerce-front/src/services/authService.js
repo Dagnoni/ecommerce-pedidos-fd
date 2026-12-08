@@ -6,3 +6,5 @@ export const login = (email, senha) =>
 
 export const cadastrar = (dados) =>
   api("/clientes", { method: "POST", body: JSON.stringify(dados) });
+
+export const logout = () => api("/logout", { method: "POST" });

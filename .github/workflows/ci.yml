@@ -40,6 +40,28 @@ jobs:
         run: mysql -h 127.0.0.1 -uroot -proot < back/sql/schema.sql
       - name: Compilar e testar
         run: mvn -B -f back/pom.xml verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jacoco
+          path: back/target/site/jacoco
+          if-no-files-found: error
+
+  front:
+    name: Build e lint do React
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front/ecommerce-front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: front/ecommerce-front/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
 
   docker:
     name: Sistema completo no Docker
@@ -73,22 +95,30 @@ jobs:
           post() { curl -sS -H 'Content-Type: application/json' -H 'Origin: http://localhost:5173' "$@"; }
           sql() { docker compose exec -T db mysql -uecommerce -pecommerce ecommerce -e "$1"; }
 
-          post --fail-with-body "$base/clientes" -d '{"nome":"Teste","cpf":"11122233344","email":"teste@ci.com","senha":"segredo1","numeroCasa":1}'
+          post --fail-with-body "$base/clientes" -d '{"nome":"Teste","cpf":"52998224725","email":"teste@ci.com","senha":"segredo1","numeroCasa":1}'
           login='{"email":"teste@ci.com","senha":"segredo1"}'
           usuario=$(post --fail-with-body "$base/login" -d "$login")
           id=$(echo "$usuario" | jq .id)
           token=$(echo "$usuario" | jq -r .token)
+          auth="Authorization: Bearer $token"
 
           produto=$(jq '.[0].id' produtos.json)
-          post --fail-with-body "$base/pedidos" \
-            -d "{\"clienteId\":$id,\"itens\":[{\"produtoId\":$produto,\"quantidade\":1}],\"formaPagamento\":\"PIX\"}" \
-            | jq -e '.situacao == "PAGO"'
+          pedido="{\"clienteId\":$id,\"itens\":[{\"produtoId\":$produto,\"quantidade\":1}],\"formaPagamento\":\"PIX\"}"
+          status() { post -o /dev/null -w '%{http_code}' "$@"; }
+          test "$(status "$base/pedidos" -d "$pedido")" = 401
+          test "$(status -H 'Authorization: Bearer invalido' "$base/pedidos" -d "$pedido")" = 401
+          pedido_alheio=$(jq --argjson id "$((id + 1))" '.clienteId = $id' <<< "$pedido")
+          test "$(status -H "$auth" "$base/pedidos" -d "$pedido_alheio")" = 403
+          post --fail-with-body -D pedido.headers -H "$auth" "$base/pedidos" -d "$pedido" > pedido.json
+          jq -e '.situacao == "PAGO"' pedido.json
+          localizacao=$(awk 'tolower($1) == "location:" {gsub("\r", "", $2); print $2}' pedido.headers)
+          if [[ "$localizacao" == /* ]]; then localizacao="http://localhost:5173$localizacao"; fi
+          curl -fsS -H "$auth" "$localizacao" | jq -e --argjson pedido "$(jq .id pedido.json)" '.id == $pedido'
 
           # cliente comum não entra no painel
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$base/movimentos")" = 403
 
           sql "UPDATE cliente SET perfil='ADMIN' WHERE email='teste@ci.com'"
-          auth="Authorization: Bearer $token"
 
           # imagem maior que o limite padrão do nginx (1 MB)
           printf '{"codigo":"CI-1","nome":"Produto CI","categoria":"Teste","preco":10,"estoque":1,"imagem":"data:image/jpeg;base64,%s"}' \
@@ -97,6 +127,14 @@ jobs:
 
           sql "source /sql/dados_demo.sql"
           curl -fsS -H "$auth" "$base/movimentos" | jq -e 'length > 2000'
+          test "$(status -H "$auth" -X POST "$base/logout")" = 204
+          test "$(status -H "$auth" "$base/pedidos")" = 401
+
+      - name: Confirmar persistência após reinício
+        run: |
+          docker compose restart db back
+          curl --fail --silent --show-error --retry 40 --retry-delay 3 --retry-all-errors \
+            http://localhost:5173/api/produtos | jq -e 'any(.[]; .codigo == "CI-1")'
 
       - name: Logs em caso de falha
         if: failure()

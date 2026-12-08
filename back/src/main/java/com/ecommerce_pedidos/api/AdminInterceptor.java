@@ -14,6 +14,9 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class AdminInterceptor implements HandlerInterceptor {
 
+    static final String USUARIO = "usuarioAutenticado";
+    static final String TOKEN = "tokenAutenticado";
+
     private final SessaoService sessoes;
 
     public AdminInterceptor(SessaoService sessoes) {
@@ -23,20 +26,26 @@ public class AdminInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest requisicao, HttpServletResponse resposta, Object destino) {
         // a verificação prévia do CORS (OPTIONS) não é um HandlerMethod e passa direto
-        if (!(destino instanceof HandlerMethod metodo)
-                || (!metodo.hasMethodAnnotation(SomenteAdmin.class)
-                    && !metodo.getBeanType().isAnnotationPresent(SomenteAdmin.class))) {
+        if (!(destino instanceof HandlerMethod metodo)) {
+            return true;
+        }
+        boolean admin = metodo.hasMethodAnnotation(SomenteAdmin.class)
+                || metodo.getBeanType().isAnnotationPresent(SomenteAdmin.class);
+        if (!admin && !metodo.hasMethodAnnotation(Autenticado.class)
+                && !metodo.getBeanType().isAnnotationPresent(Autenticado.class)) {
             return true;
         }
         String cabecalho = requisicao.getHeader(HttpHeaders.AUTHORIZATION);
-        Cliente usuario = (cabecalho != null && cabecalho.startsWith("Bearer ")
-                ? sessoes.usuarioDo(cabecalho.substring(7))
-                : java.util.Optional.<Cliente>empty())
+        String token = cabecalho != null && cabecalho.regionMatches(true, 0, "Bearer ", 0, 7)
+                ? cabecalho.substring(7) : "";
+        Cliente usuario = sessoes.usuarioDo(token)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                         "Sessão expirada. Entre novamente."));
-        if (!"ADMIN".equalsIgnoreCase(usuario.getPerfil())) {
+        if (admin && !"ADMIN".equalsIgnoreCase(usuario.getPerfil())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso permitido somente ao administrador.");
         }
+        requisicao.setAttribute(USUARIO, usuario);
+        requisicao.setAttribute(TOKEN, token);
         return true;
     }
 }

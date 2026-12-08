@@ -28,6 +28,9 @@ export const listarProdutosAdmin = () => api("/admin/produtos");
 export const criarProduto = (dados) =>
   api("/produtos", { method: "POST", body: JSON.stringify(dados) });
 
+export const atualizarProduto = (id, dados) =>
+  api(`/produtos/${id}`, { method: "PUT", body: JSON.stringify(dados) });
+
 // o back não apaga o produto, apenas o inativa
 export const inativarProduto = (id) => api(`/produtos/${id}`, { method: "DELETE" });
 

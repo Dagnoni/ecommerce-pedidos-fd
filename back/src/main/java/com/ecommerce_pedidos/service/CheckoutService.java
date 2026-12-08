@@ -17,7 +17,9 @@ import com.ecommerce_pedidos.persistencia.RepositorioCliente;
 import com.ecommerce_pedidos.persistencia.RepositorioProduto;
 import com.ecommerce_pedidos.utils.PedidosUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Cria o pedido e processa o pagamento em uma única transação. */
 @Service
@@ -47,7 +49,7 @@ public class CheckoutService {
         for (var entrada : quantidades.entrySet()) {
             // bloqueia antes de ler o estoque; a ordem por id evita deadlock entre compras
             Produto produto = produtos.buscarParaEscrita(entrada.getKey()).orElseThrow(
-                    () -> new IllegalArgumentException("Produto não encontrado: " + entrada.getKey()));
+                    () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Produto não encontrado."));
             pedido.adicionarItem(produto, entrada.getValue());
         }
 
@@ -55,14 +57,14 @@ public class CheckoutService {
         pedido.aplicarFrete(BigDecimal.valueOf(frete).setScale(2, RoundingMode.HALF_UP));
 
         pedidos.salvar(pedido);
-        pedidos.finalizarPedido(pedido.getId(), processador(forma, pedido.calcularValorTotal(), cliente));
+        pedidos.finalizarPedido(pedido.getId(), processador(forma, pedido.calcularValorTotal()));
         return pedido;
     }
 
     // pagamento simulado: o front não envia dados de cartão
-    private ProcessadorPagamento processador(Forma forma, BigDecimal total, Cliente cliente) {
+    private ProcessadorPagamento processador(Forma forma, BigDecimal total) {
         return switch (forma) {
-            case PIX -> new Pix(total, cliente.getEmail());
+            case PIX -> new Pix(total, "simulacao");
             case BOLETO -> new Boleto(total, "34191-" + System.currentTimeMillis(), LocalDate.now().plusDays(3));
             case CARTAO_CREDITO -> new CartaoCredito(total, "0000", 1);
         };

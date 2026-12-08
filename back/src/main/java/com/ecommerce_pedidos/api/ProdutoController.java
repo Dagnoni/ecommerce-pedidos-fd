@@ -1,6 +1,7 @@
 package com.ecommerce_pedidos.api;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -16,10 +17,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -57,7 +60,7 @@ public class ProdutoController {
             @Size(max = 50, message = "Categoria muito longa.") String categoria,
             @NotNull(message = "Informe o preço.") @DecimalMin(value = "0.01", message = "O preço deve ser maior que zero.")
             @Digits(integer = 10, fraction = 2, message = "Preço inválido.") BigDecimal preco,
-            @NotNull(message = "Informe o estoque.") @PositiveOrZero(message = "O estoque não pode ser negativo.") Integer estoque,
+            @PositiveOrZero(message = "O estoque não pode ser negativo.") Integer estoque,
             @Size(max = 150, message = "Descrição curta muito longa.") String descricaoCurta,
             @Size(max = 5000, message = "Descrição muito longa.") String descricao,
             List<String> cores,
@@ -99,19 +102,32 @@ public class ProdutoController {
 
     @SomenteAdmin
     @PostMapping("/produtos")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ProdutoResposta cadastrar(@Valid @RequestBody ProdutoRequisicao dados) {
+    public ResponseEntity<ProdutoResposta> cadastrar(@Valid @RequestBody ProdutoRequisicao dados) {
+        if (dados.estoque() == null) {
+            throw new IllegalArgumentException("Informe o estoque.");
+        }
         if (produtos.existeCodigo(dados.codigo())) {
             throw new IllegalStateException("Já existe um produto com este código.");
         }
-        Produto produto = new Produto(dados.codigo(), dados.nome(), dados.preco(), dados.estoque());
+        Produto salvo = produtos.salvar(produtoDe(dados, dados.estoque()));
+        return ResponseEntity.created(URI.create("/produtos/" + salvo.getId())).body(ProdutoResposta.de(salvo));
+    }
+
+    @SomenteAdmin
+    @PutMapping("/produtos/{id}")
+    public ProdutoResposta atualizar(@PathVariable Long id, @Valid @RequestBody ProdutoRequisicao dados) {
+        return ProdutoResposta.de(produtos.atualizarCatalogo(id, produtoDe(dados, 0)));
+    }
+
+    private static Produto produtoDe(ProdutoRequisicao dados, int estoque) {
+        Produto produto = new Produto(dados.codigo(), dados.nome(), dados.preco(), estoque);
         produto.setCategoria(dados.categoria());
         produto.setDescricaoCurta(dados.descricaoCurta());
         produto.setDescricao(dados.descricao());
         produto.setCores(juntar(dados.cores()));
         produto.setArmazenamentos(juntar(dados.armazenamentos()));
         produto.setImagem(dados.imagem());
-        return ProdutoResposta.de(produtos.salvar(produto));
+        return produto;
     }
 
     /** O produto não é apagado: fica inativo, para preservar o histórico de pedidos. */

@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { useState } from "react";
 import { ROTAS } from "../../routes/paths";
 import { useAuth } from "../../context/authStore";
 import styles from "./Header.module.css";
@@ -21,10 +22,24 @@ function classeDoLink({ isActive }) {
 
 export default function Header() {
   const { usuario, sair } = useAuth();
+  const [saindo, setSaindo] = useState(false);
+  const [erroSaida, setErroSaida] = useState("");
   const ehAdmin = String(usuario?.perfil).toUpperCase() === "ADMIN";
   const menuConta = usuario
     ? ehAdmin ? [{ texto: "Acesso admin", rota: ROTAS.admin }] : []
     : menuVisitante;
+
+  async function aoSair() {
+    setSaindo(true);
+    setErroSaida("");
+    try {
+      await sair();
+    } catch (erro) {
+      setErroSaida(erro.message);
+    } finally {
+      setSaindo(false);
+    }
+  }
 
   return (
     <header className={styles.header}>
@@ -45,10 +60,11 @@ export default function Header() {
           </NavLink>
         ))}
         {usuario && (
-          <button type="button" className={styles.link} onClick={sair}>
+          <button type="button" className={styles.link} onClick={aoSair} disabled={saindo}>
             Sair
           </button>
         )}
+        {usuario && erroSaida && <span role="alert">{erroSaida}</span>}
       </nav>
     </header>
   );

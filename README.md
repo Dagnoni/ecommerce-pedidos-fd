@@ -36,9 +36,9 @@ O desenvolvimento é realizado de forma incremental, aplicando os conceitos e as
 - [x] Persistência em MySQL.
 - [x] Repositórios Spring Data JPA.
 - [x] Migração para Spring Boot.
-- [ ] API REST.
-- [ ] Integração entre front-end e back-end.
-- [ ] Pipeline de CI/CD.
+- [x] API REST.
+- [x] Integração entre front-end e back-end.
+- [x] Pipeline de integração contínua.
 
 ## Tecnologias utilizadas
 
@@ -70,4 +70,53 @@ Para subir banco, back-end e front-end com um comando, siga o [guia do Docker](d
 
 ## Execução do back-end
 
-Consulte o [registro da Aula 14](docs/MIGRACAO_AULA_14.md) para configurar o MySQL local, executar o projeto e reproduzir os testes.
+Use Java 17, Maven, MySQL 8.0 e Node 24. Em um banco novo, crie o banco `ecommerce` e execute `back/sql/schema.sql`. Para incluir os produtos de exemplo, execute também `back/sql/dados.sql`. Use um banco isolado para os testes.
+
+Configure `DB_URL` (padrão `jdbc:mysql://localhost:3306/ecommerce`), `DB_USER` e `DB_PASSWORD` no ambiente. O Spring valida o schema na inicialização. A variável `CORS_ORIGENS` aceita origens separadas por vírgula e tem como padrão `http://localhost:5173`.
+
+```sh
+mvn -f back/pom.xml spring-boot:run
+```
+
+Em outro terminal, configure `VITE_API_URL` se a API estiver em outro endereço (padrão `http://localhost:8080`).
+
+```sh
+cd front/ecommerce-front
+npm ci
+npm run dev
+```
+
+## Migrações em bancos existentes
+
+Faça um backup antes de migrar. Execute apenas as migrações ainda pendentes, nesta ordem.
+
+1. `back/sql/migracao_api.sql` em bancos anteriores à API REST.
+2. `back/sql/migracao_admin.sql` em bancos anteriores ao painel.
+3. `back/sql/migracao_email.sql` em bancos que ainda não têm o índice `uk_cliente_email_normalizado`. Rode primeiro o `SELECT` do script. Se aparecerem IDs em conflito, revise as contas antes de executar o `ALTER TABLE`. O MySQL também bloqueia a criação do índice se encontrar duplicidades. O script não altera os registros existentes.
+
+Execute `dados_demo.sql` apenas em uma base isolada de demonstração.
+
+## API REST
+
+Envie o token retornado pelo login no cabeçalho `Authorization: Bearer <token>`. O token dura oito horas, é revogado no logout e deixa de valer ao reiniciar a API. Recursos criados retornam `201` e o cabeçalho `Location`.
+
+| Método e rota | Acesso |
+|---|---|
+| `POST /clientes`, `POST /login` | Público |
+| `POST /logout` | Conta autenticada |
+| `GET /clientes`, `DELETE /clientes/{id}` | Administrador. Exclusão bloqueada para contas vinculadas a pedidos. |
+| `GET /clientes/{id}`, `PUT /clientes/{id}` | Titular ou administrador. CPF, senha e perfil não são alterados pelo PUT. |
+| `GET /produtos`, `GET /produtos/{id}` | Público. Produtos ativos. |
+| `GET /admin/produtos` | Administrador. Inclui os inativos. |
+| `POST /produtos`, `PUT /produtos/{id}`, `DELETE /produtos/{id}`, `POST /produtos/{id}/reativar` | Administrador. O PUT altera o catálogo. Ajustes de estoque passam por movimentos. |
+| `POST /pedidos` | Conta autenticada. O pedido pertence à conta do token. `clienteId` é opcional e, se enviado, deve coincidir com a conta. |
+| `GET /pedidos`, `GET /pedidos/{id}`, `GET /clientes/{id}/pedidos` | Cliente vê os próprios pedidos. Administrador pode consultar todos. |
+| `GET /movimentos`, `GET /movimentos/{id}`, `POST /movimentos` | Administrador. Inclui vendas de pedidos pagos. |
+
+O checkout usa preços do banco e guarda o preço praticado de cada item. O frete é R$ 15 para subtotais abaixo de R$ 300 e grátis a partir desse valor. Pix e cartão são aprovados na simulação. Boleto fica em `ABERTO`, sem reserva ou baixa de estoque. A aplicação não recebe números de cartão nem envia cobranças, boletos ou e-mails. O endereço digitado no checkout é exibido na confirmação local.
+
+Importe a [coleção Postman](docs/EletroShop.postman_collection.json) e preencha as variáveis de demonstração. Para chamar a API pelo Nginx do Compose, use `http://localhost:5173/api` como `baseUrl`.
+
+## Testes e cobertura
+
+Com um MySQL isolado inicializado pelo `schema.sql` e as variáveis `DB_*` apontando para ele, execute `mvn -f back/pom.xml clean verify`. Abra `back/target/site/jacoco/index.html` para consultar o relatório. No front-end, execute `npm run lint` e `npm run build` em `front/ecommerce-front`. O GitHub Actions executa esses testes e publica o relatório como o artefato `jacoco`.

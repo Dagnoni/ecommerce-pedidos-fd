@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { ROTAS } from "../routes/paths";
 import { Link, useNavigate } from "react-router-dom";
-import { useCarrinho } from "../context/CarrinhoContext";
+import { useCarrinho } from "../context/carrinhoStore";
 import { criarPedido, montarPedido } from "../services/pedidoservice";
 import { useAuth } from "../context/authStore";
 import Campo from "../components/Campo/Campo";
@@ -20,15 +20,11 @@ const formInicial = {
   cep: "",
   endereco: "",
   cidade: "",
-  numeroCartao: "",
-  nomeCartao: "",
-  validade: "",
-  cvv: "",
 };
 
 export default function Pagamento() {
   const navigate = useNavigate();
-  const { itens, total, limpar } = useCarrinho();
+  const { itens, limpar } = useCarrinho();
   const { usuario } = useAuth();
 
   const [forma, setForma] = useState("cartao");
@@ -48,18 +44,12 @@ export default function Pagamento() {
     if (!form.endereco.trim()) novos.endereco = "Informe o endereço.";
     if (!form.cidade.trim()) novos.cidade = "Informe a cidade.";
 
-    // os dados do cartão só são cobrados se a forma escolhida for cartão
-    if (forma === "cartao") {
-      if (form.numeroCartao.replace(/\s/g, "").length < 13) novos.numeroCartao = "Número de cartão inválido.";
-      if (!form.nomeCartao.trim()) novos.nomeCartao = "Informe o nome impresso no cartão.";
-      if (!/^\d{2}\/\d{2}$/.test(form.validade)) novos.validade = "Use o formato MM/AA.";
-      if (!/^\d{3,4}$/.test(form.cvv)) novos.cvv = "CVV inválido.";
-    }
     return novos;
   }
 
   async function aoEnviar(e) {
     e.preventDefault();
+    if (enviando) return;
 
     const novos = validar();
     setErros(novos);
@@ -68,24 +58,28 @@ export default function Pagamento() {
     setEnviando(true);
     setErroGeral("");
 
-    // o login precisa devolver o id do cliente (veja o contrato em services/pedidoservice.js)
-    const clienteId = usuario?.id;
-    if (!clienteId) {
+    if (!usuario?.token) {
       setErroGeral("Não foi possível identificar o cliente. Entre na sua conta novamente.");
       setEnviando(false);
       return;
     }
 
     try {
-      // dados do cartão NÃO são enviados: em um sistema real isso fica com o gateway de pagamento
-      const resposta = await criarPedido(montarPedido({ clienteId, itens, forma }));
+      const resposta = await criarPedido(montarPedido({ itens, forma }));
 
       // guarda uma cópia do pedido para a tela de confirmação, porque o carrinho vai ser esvaziado
       // (endereço e cor/armazenamento aparecem só na confirmação; o back não guarda)
       const pedidoConfirmado = {
-        id: resposta?.numero ?? resposta?.id,
-        itens,
-        total: resposta?.total ?? total, // o total oficial é o calculado pelo back
+        id: resposta.numero ?? resposta.id,
+        itens: itens.map((item) => ({
+          ...item,
+          produto: {
+            ...item.produto,
+            preco: resposta.itens.find((linha) => linha.produtoId === item.produto.id).precoUnitario,
+          },
+        })),
+        total: resposta.total,
+        situacao: resposta.situacao,
         formaPagamento: forma,
         endereco: { cep: form.cep, endereco: form.endereco, cidade: form.cidade },
       };
@@ -145,21 +139,14 @@ export default function Pagamento() {
           </div>
 
           {forma === "cartao" && (
-            <>
-              <Campo label="Número do cartão" name="numeroCartao" inputMode="numeric" value={form.numeroCartao} onChange={aoDigitar} erro={erros.numeroCartao} />
-              <Campo label="Nome no cartão" name="nomeCartao" value={form.nomeCartao} onChange={aoDigitar} erro={erros.nomeCartao} />
-              <div className="pagamento__grade">
-                <Campo label="Validade (MM/AA)" name="validade" placeholder="12/28" value={form.validade} onChange={aoDigitar} erro={erros.validade} />
-                <Campo label="CVV" name="cvv" inputMode="numeric" value={form.cvv} onChange={aoDigitar} erro={erros.cvv} />
-              </div>
-            </>
+            <p className="pagamento__aviso">Cartão simulado. Nenhum dado de cartão é necessário.</p>
           )}
 
           {forma === "pix" && (
-            <p className="pagamento__aviso">O código Pix será exibido após a confirmação do pedido.</p>
+            <p className="pagamento__aviso">O Pix será aprovado na simulação.</p>
           )}
           {forma === "boleto" && (
-            <p className="pagamento__aviso">O boleto será gerado após a confirmação do pedido.</p>
+            <p className="pagamento__aviso">O boleto simulado ficará pendente.</p>
           )}
         </section>
       </div>

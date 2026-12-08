@@ -1,4 +1,4 @@
-import { useCarrinho } from "../../context/CarrinhoContext";
+import { useCarrinho } from "../../context/carrinhoStore";
 import { formatarPreco } from "../../utils/formatarPreco";
 import "./ResumoPedido.css";
 

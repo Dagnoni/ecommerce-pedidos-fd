@@ -1,5 +1,6 @@
 package com.ecommerce_pedidos.api;
 
+import java.sql.SQLException;
 import java.util.Map;
 
 import com.ecommerce_pedidos.excecao.CredenciaisInvalidasException;
@@ -7,6 +8,7 @@ import com.ecommerce_pedidos.excecao.EstoqueInsuficienteException;
 import com.ecommerce_pedidos.excecao.RepositorioException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -55,8 +57,18 @@ public class TratamentoDeErros {
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("mensagem", String.valueOf(e.getReason())));
     }
 
-    @ExceptionHandler(RepositorioException.class)
-    public ResponseEntity<Map<String, String>> persistencia(RepositorioException e) {
+    @ExceptionHandler({RepositorioException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<Map<String, String>> persistencia(RuntimeException e) {
+        for (Throwable causa = e; causa != null; causa = causa.getCause()) {
+            if (causa instanceof SQLException sql) {
+                if (sql.getErrorCode() == 1062) {
+                    return resposta(HttpStatus.CONFLICT, "Já existe um registro com esses dados.");
+                }
+                if (sql.getErrorCode() == 1451) {
+                    return resposta(HttpStatus.CONFLICT, "O registro está vinculado a outros dados.");
+                }
+            }
+        }
         LOG.error("Erro de persistência", e);
         return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Não foi possível concluir a operação. Tente novamente.");
     }
