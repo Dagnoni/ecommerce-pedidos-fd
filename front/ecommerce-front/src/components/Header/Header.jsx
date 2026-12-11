@@ -26,7 +26,10 @@ export default function Header() {
   const [erroSaida, setErroSaida] = useState("");
   const ehAdmin = String(usuario?.perfil).toUpperCase() === "ADMIN";
   const menuConta = usuario
-    ? ehAdmin ? [{ texto: "Acesso admin", rota: ROTAS.admin }] : []
+    ? [
+        { texto: "Pedidos", rota: ROTAS.pedidos },
+        ...(ehAdmin ? [{ texto: "Acesso admin", rota: ROTAS.admin }] : []),
+      ]
     : menuVisitante;
 
   async function aoSair() {

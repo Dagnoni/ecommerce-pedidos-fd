@@ -11,6 +11,8 @@ import Cadastro from "./screens/Cadastro";
 import Login from "./screens/Login";
 import Pagamento from "./screens/Pagamento";
 import Confirmacao from "./screens/Confirmacao";
+import Pedidos from "./screens/Pedidos";
+import PedidoDetalhe from "./screens/PedidoDetalhe";
 import Admin from "./screens/Admin";
 import NaoEncontrado from "./screens/NaoEncontrado";
 import Erro from "./screens/Erro";
@@ -33,6 +35,8 @@ export const router = createBrowserRouter([
         children: [
           { path: ROTAS.pagamento, element: <Pagamento /> },
           { path: ROTAS.confirmacao, element: <Confirmacao /> },
+          { path: ROTAS.pedidos, element: <Pedidos /> },
+          { path: ROTAS.pedido, element: <PedidoDetalhe /> },
         ],
       },
 

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { ROTAS } from "../routes/paths";
+import { ROTAS, rotaPedido } from "../routes/paths";
 import { formatarPreco } from "../utils/formatarPreco";
 import "./Confirmacao.css";
 
@@ -83,6 +83,11 @@ export default function Confirmacao() {
       <Link to={ROTAS.catalogo} className="botao botao--primario">
         Continuar comprando
       </Link>
+      {pedido.id && (
+        <Link to={rotaPedido(pedido.id)} className="botao botao--secundario">
+          Acompanhar pedido
+        </Link>
+      )}
     </section>
   );
 }

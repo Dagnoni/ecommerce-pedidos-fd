@@ -1,0 +1,52 @@
+.linha-do-tempo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linha-do-tempo__etapa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--cor-texto-suave);
+}
+
+.linha-do-tempo__marca {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.linha-do-tempo__etapa--concluida,
+.linha-do-tempo__etapa--atual {
+  color: var(--cor-texto);
+}
+
+.linha-do-tempo__etapa--concluida .linha-do-tempo__marca {
+  background: var(--cor-primaria);
+  border-color: var(--cor-primaria);
+}
+
+.linha-do-tempo__etapa--atual {
+  font-weight: 700;
+}
+
+.linha-do-tempo__etapa--atual .linha-do-tempo__marca {
+  border-color: var(--cor-primaria);
+  background: var(--cor-destaque);
+}
+
+.linha-do-tempo__etapa--cancelada {
+  color: #991b1b;
+}
+
+.linha-do-tempo__etapa--cancelada .linha-do-tempo__marca {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
