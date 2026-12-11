@@ -83,3 +83,25 @@
     grid-template-columns: 1fr;
   }
 }
+/* ----- estoque (o texto sempre diz o estado; a cor só reforça) ----- */
+.produto__estoque {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.produto__estoque--ok {
+  color: #166534;
+}
+
+.produto__estoque--baixo {
+  color: #92400e;
+}
+
+.produto__estoque--esgotado {
+  color: #991b1b;
+}
+
+.produto .botao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

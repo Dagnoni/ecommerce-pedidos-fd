@@ -3,6 +3,7 @@ import { Link, useLoaderData, useNavigate } from "react-router-dom";
 import { ROTAS } from "../routes/paths";
 import { useCarrinho } from "../context/carrinhoStore";
 import { formatarPreco } from "../utils/formatarPreco";
+import { descreverEstoque } from "../utils/estoque";
 import Button from "../components/Button/Button";
 import "./Produto.css";
 
@@ -29,6 +30,10 @@ function DetalheProduto({ produto }) {
   const [cor, setCor] = useState(produto.cores?.[0] ?? "");                   // começa na 1ª opção
   const [armazenamento, setArmazenamento] = useState(produto.armazenamentos?.[0] ?? "");
   const [secaoAberta, setSecaoAberta] = useState("detalhes");
+
+  // null = o back não informou o estoque: não mostra nada e não bloqueia a compra
+  const estoque = descreverEstoque(produto.estoque);
+  const esgotado = estoque !== null && !estoque.disponivel;
 
   function aoAdicionar() {
     adicionar(produto, { cor, armazenamento });
@@ -82,7 +87,15 @@ function DetalheProduto({ produto }) {
           )}
         </div>
 
-        <Button onClick={aoAdicionar}>Adicionar ao carrinho</Button>
+        {estoque && (
+          <p id="estoque" role="status" className={`produto__estoque produto__estoque--${estoque.nivel}`}>
+            {estoque.texto}
+          </p>
+        )}
+
+        <Button onClick={aoAdicionar} disabled={esgotado} aria-describedby={estoque ? "estoque" : undefined}>
+          {esgotado ? "Produto esgotado" : "Adicionar ao carrinho"}
+        </Button>
 
         <div className="produto__secoes">
           {secoes.map((secao) => (
