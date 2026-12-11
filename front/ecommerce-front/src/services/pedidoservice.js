@@ -29,3 +29,16 @@ export function montarPedido({ itens, forma }) {
 
 export const criarPedido = (pedido) =>
   api("/pedidos", { method: "POST", body: JSON.stringify(pedido) });
+
+// Administrador recebe todos os pedidos; cliente recebe só os seus.
+export const listarPedidos = () => api("/pedidos");
+
+export async function buscarPedido(id) {
+  try {
+    return await api(`/pedidos/${id}`);
+  } catch (erro) {
+    // pedido inexistente ou id inválido: a tela mostra "Pedido não encontrado"
+    if (erro.status === 404 || erro.status === 400) return undefined;
+    throw erro;
+  }
+}

@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: error
 
   front:
-    name: Build e lint do React
+    name: Lint, testes e build do React
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,6 +61,7 @@ jobs:
           cache-dependency-path: front/ecommerce-front/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   docker:
